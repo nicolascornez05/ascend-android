@@ -52,7 +52,15 @@ private fun AscendApp(repo: LocalRepository) {
     MaterialTheme(colorScheme = darkColorScheme(primary=Blue, background=Night, surface=Panel, onSurface=White)) {
         Scaffold(containerColor=Night, bottomBar={
             NavigationBar(containerColor=Color(0xFF0B1018)) {
-                val tabs = listOf("Accueil" to Icons.Filled.Home, "Sport" to Icons.Filled.FitnessCenter, "Habitudes" to Icons.Filled.Repeat, "Tâches" to Icons.Filled.CheckCircle, "Objectifs" to Icons.Filled.Flag, "Admin" to Icons.Filled.Settings)
+                val tabs = buildList {
+                    add("Accueil" to Icons.Filled.Home)
+                    add("Sport" to Icons.Filled.FitnessCenter)
+                    add("Habitudes" to Icons.Filled.Repeat)
+                    add("Tâches" to Icons.Filled.CheckCircle)
+                    add("Objectifs" to Icons.Filled.Flag)
+                    if (BuildConfig.EXPERIMENTAL_BUILD) add("Admin" to Icons.Filled.Settings)
+                    add("Boutique" to Icons.Filled.ShoppingCart)
+                }
                 tabs.forEachIndexed { i, item ->
                     NavigationBarItem(selected=tab==i, onClick={tab=i}, icon={Icon(item.second, item.first)}, label={Text(item.first,fontSize=10.sp)})
                 }
@@ -64,8 +72,12 @@ private fun AscendApp(repo: LocalRepository) {
                 2 -> HabitsPage(Modifier.padding(pad), habits, repo, rewards, ::grant)
                 3 -> TasksPage(Modifier.padding(pad), tasks, repo, rewards, ::grant)
                 4 -> GoalsPage(Modifier.padding(pad), goals, repo, rewards, ::grant)
-                else -> AdminPage(Modifier.padding(pad), habits, tasks, goals, sessions, repo, progression, rewards,
-                    { progression = repo.progression() }, { rewards = it; repo.saveRewards(it) })
+                else -> if (BuildConfig.EXPERIMENTAL_BUILD && tab == 5) {
+                    AdminPage(Modifier.padding(pad), habits, tasks, goals, sessions, repo, progression, rewards,
+                        { progression = repo.progression() }, { rewards = it; repo.saveRewards(it) })
+                } else {
+                    ShopPage(Modifier.padding(pad), repo, progression, { progression = repo.progression() })
+                }
             }
         }
     }
