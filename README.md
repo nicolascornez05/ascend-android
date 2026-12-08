@@ -2,25 +2,23 @@
 
 Application Android locale de discipline personnelle, habitudes et sport.
 
-## Version actuelle : V0.4
+## Version actuelle : V0.5
 - Interface AMOLED sombre avec accent bleu
-- Accueil, sport, habitudes, tâches, objectifs et panneau d'administration local
-- Habitudes quotidiennes, tâches et progression des objectifs
-- Espace sport : marche, course, vélo, musculation, cardio, natation, randonnée, étirements et sport à domicile
-- Chronomètre avec démarrage, pause, reprise et réinitialisation
-- Enregistrement des séances et historique local
-- Estimation indicative des calories selon l'activité, la durée et le poids saisi
-- Système de progression : XP, niveaux (100 XP par niveau) et pièces virtuelles
-- Récompenses paramétrables pour habitudes, tâches, étapes d'objectifs et séances sportives
-- Attribution anti-doublon des récompenses d'habitudes quotidiennes, tâches, étapes et séances
-- Administration : consultation et suppression des données de chaque module, réglage des récompenses, ajustement XP/pièces, réinitialisation partielle ou totale
-- Données persistantes sur l'appareil, sans compte ni serveur
+- Accueil, sport, habitudes, tâches et objectifs
+- Boutique virtuelle : badges, cadres, titres, icônes, thèmes et effets
+- Achats uniquement avec les pièces virtuelles gagnées dans l'application
+- Inventaire local, équipement par catégorie et protection contre les achats en double
+- Aucun achat en argent réel, aucun abonnement, aucune publicité et aucun avantage de gameplay acheté
+- Progression XP/niveaux, pièces et indice de discipline
+- Panneau Admin réservé aux builds expérimentales (debug) ; absent de la navigation des builds stables (release)
+- Données conservées localement, sans compte ni serveur
 
 ## Compatibilité
 Android 14 minimum (API 34), Kotlin, Jetpack Compose, JDK 17.
 
-## Compiler
-Le workflow **Android CI** compile l'APK debug et le publie comme artefact GitHub Actions.
+## Builds
+GitHub Actions compile l'APK expérimental debug et vérifie aussi la variante stable release.
+Le panneau Admin est activé uniquement lorsque `BuildConfig.EXPERIMENTAL_BUILD` vaut `true`.
 
 ## Confidentialité
-Aucune permission réseau n'est déclarée. Les données restent sur l'appareil. Les calories sont des estimations indicatives. Le panneau admin V0.4 est local et n'est pas protégé par un PIN.
+Les données restent sur l'appareil. La boutique utilise exclusivement une monnaie virtuelle non convertible et sans valeur réelle.
