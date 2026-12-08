@@ -2,17 +2,20 @@
 
 Application Android locale de discipline personnelle, habitudes et sport.
 
-## V0.1 — Fondations
-- Android 14 minimum (API 34)
-- Kotlin, Jetpack Compose et Material 3
-- Interface sombre AMOLED avec accent bleu
-- Navigation de base : Accueil, Activités, Objectifs, Profil
-- Aucune connexion, aucun serveur, aucune publicité
+## Version actuelle : V0.2
+- Interface AMOLED sombre avec accent bleu
+- Navigation Accueil / Habitudes / Tâches / Objectifs
+- Création, validation quotidienne et suppression d'habitudes
+- Création, validation et suppression de tâches
+- Objectifs avec cible, progression par étapes et échéance facultative
+- Sauvegarde persistante locale avec SharedPreferences et JSON
+- Fonctionnement hors ligne, sans compte, serveur, publicité ni abonnement
+
+## Compatibilité
+Android 14 minimum (API 34), Kotlin, Jetpack Compose, JDK 17.
 
 ## Compiler
-Ouvrir le dépôt dans Android Studio, laisser Gradle synchroniser, puis lancer la configuration **app** sur un appareil Android 14 ou supérieur.
+Lancer le workflow **Android CI** depuis GitHub Actions. L'APK debug est publié comme artefact du workflow.
 
-Le workflow GitHub Actions **Android CI** compile automatiquement l'APK de débogage à chaque push sur `main`. L'APK est publié comme artefact du workflow.
-
-## Principes
-ASCEND est conçu pour fonctionner hors ligne. Les fonctionnalités de suivi et de sauvegarde locale seront ajoutées progressivement. Cette V0.1 constitue le socle technique et visuel, pas encore une version complète.
+## Confidentialité
+Les données fonctionnelles sont conservées sur l'appareil. Aucune permission réseau n'est déclarée. L'export chiffré et le verrouillage biométrique seront ajoutés ultérieurement.
