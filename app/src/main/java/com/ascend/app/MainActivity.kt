@@ -302,7 +302,7 @@ private fun RoutinePage(
     val todayBit = 1 shl (java.time.LocalDate.now().dayOfWeek.value - 1)
     val todayNames = listOf("Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche")
     val todayName = todayNames[java.time.LocalDate.now().dayOfWeek.value - 1]
-    val todayRoutines = routines.filter { it.daysMask and todayBit != 0 }
+    val todayRoutines = routines.filter { (it.daysMask and todayBit) != 0 }
     val completed = todayRoutines.count { it.completedOn == repo.today() }
 
     Column(modifier.fillMaxSize().background(Night).padding(horizontal=20.dp)) {
@@ -387,7 +387,7 @@ private fun RoutineDialog(onDismiss:()->Unit,onSave:(String,Int)->Unit) {
                 Text("Jours de répétition",color=Muted,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
                 days.forEachIndexed { index, day ->
                     Row(verticalAlignment=Alignment.CenterVertically) {
-                        Checkbox(checked=mask and (1 shl index)!=0,onCheckedChange={checked ->
+                        Checkbox(checked=(mask and (1 shl index))!=0,onCheckedChange={checked ->
                             mask=if(checked) mask or (1 shl index) else mask and (1 shl index).inv()
                         })
                         Text(day,color=White)
