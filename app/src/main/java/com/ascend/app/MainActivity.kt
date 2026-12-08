@@ -38,6 +38,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AscendApp(repo: LocalRepository) {
     var tab by remember { mutableIntStateOf(0) }
