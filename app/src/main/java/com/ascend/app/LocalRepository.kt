@@ -10,6 +10,7 @@ data class TaskItem(val id: Long, val title: String, val done: Boolean = false)
 data class Goal(val id: Long, val title: String, val target: Int, val progress: Int = 0, val dueDate: String = "")
 data class SportSession(val id: Long, val activity: String, val durationSeconds: Int, val calories: Int, val date: String)
 data class Progression(val xp: Int = 0, val coins: Int = 0)
+data class StoreItem(val id: String, val category: String, val title: String, val description: String, val cost: Int, val symbol: String)
 data class RewardSettings(
     val habitXp: Int = 10, val habitCoins: Int = 2,
     val taskXp: Int = 5, val taskCoins: Int = 1,
@@ -84,6 +85,31 @@ class LocalRepository(context: Context) {
     fun resetProgression() {
         prefs.edit().putInt("progress_xp",0).putInt("progress_coins",0)
             .putString("awarded_rewards","[]").apply()
+    }
+    fun ownedItems(): List<String> {
+        val a = try { JSONArray(prefs.getString("shop_owned", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
+        return (0 until a.length()).map { a.optString(it) }.filter { it.isNotBlank() }.distinct()
+    }
+    fun equippedItems(): Map<String, String> {
+        val j = try { JSONObject(prefs.getString("shop_equipped", "{}") ?: "{}") } catch (_: Exception) { JSONObject() }
+        return j.keys().asSequence().associateWith { j.optString(it) }
+    }
+    @Synchronized fun purchaseItem(item: StoreItem): Boolean {
+        val owned = ownedItems()
+        if (item.id in owned || item.cost < 0) return false
+        val current = progression()
+        if (current.coins < item.cost) return false
+        val nextOwned = JSONArray().apply { (owned + item.id).distinct().forEach { put(it) } }
+        return prefs.edit().putInt("progress_coins", current.coins - item.cost)
+            .putString("shop_owned", nextOwned.toString()).commit()
+    }
+    @Synchronized fun equipItem(item: StoreItem): Boolean {
+        if (item.id !in ownedItems()) return false
+        val equipped = JSONObject().apply {
+            equippedItems().forEach { (category, id) -> put(category, id) }
+            put(item.category, item.id)
+        }
+        return prefs.edit().putString("shop_equipped", equipped.toString()).commit()
     }
     fun resetAll() { prefs.edit().clear().apply() }
 }

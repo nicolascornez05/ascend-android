@@ -13,11 +13,17 @@ android {
         minSdk = 34
         targetSdk = 36
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "0.5.0"
     }
 
     buildFeatures {
         compose = true
+        buildConfig = true
+    }
+
+    buildTypes {
+        debug { buildConfigField("boolean", "EXPERIMENTAL_BUILD", "true") }
+        release { buildConfigField("boolean", "EXPERIMENTAL_BUILD", "false") }
     }
 
     compileOptions {
