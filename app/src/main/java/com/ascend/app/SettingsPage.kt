@@ -2,6 +2,8 @@ package com.ascend.app
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Backup
@@ -22,7 +24,7 @@ fun SettingsPage(modifier: Modifier, repo: LocalRepository, onAccentChanged:(Col
     var importText by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
     val themes=listOf("AMOLED bleu" to Color(0xFF3987FF),"Océan" to Color(0xFF20B8C5),"Violet" to Color(0xFF9A75FF),"Ambre" to Color(0xFFFFB547))
-    Column(modifier.fillMaxSize().background(Color(0xFF05070C)).padding(18.dp)) {
+    Column(modifier.fillMaxSize().background(Color(0xFF05070C)).verticalScroll(rememberScrollState()).padding(18.dp)) {
         Text("PERSONNALISATION",color=Color(0xFF3987FF),fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.4.sp)
         Text("Paramètres",color=Color.White,fontSize=27.sp,fontWeight=FontWeight.Bold)
         Text("Apparence, tableau de bord et sauvegarde locale.",color=Color(0xFF929EAF),fontSize=12.sp)

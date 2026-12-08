@@ -102,6 +102,7 @@ private fun AscendAppContent(repo: LocalRepository) {
     MaterialTheme(colorScheme = darkColorScheme(primary=Blue, background=Night, surface=Panel, onSurface=White)) {
         ModalNavigationDrawer(
             drawerState = drawerState,
+            gesturesEnabled = true,
             scrimColor = Color.Black.copy(alpha = 0.72f),
             drawerContent = {
                 ModalDrawerSheet(
@@ -787,12 +788,57 @@ private fun AdminPage(
                         }
                     }
                 }
-                Button(onClick={
-                    val preset=BetaProfiles.all.firstOrNull{it.name==selectedBeta} ?: BetaProfiles.all.first()
-                    repo.saveBetaProfile(preset.name)
-                    onProfileChanged(UserProfile(preset.displayName,preset.username,preset.bio,preset.focus,preset.dailyTarget))
-                },modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Blue)) { Text("Appliquer ce profil de test") }
-                Text("Le profil actif reste local à cette installation. Aucun compte test distant n'est créé.",color=Muted,fontSize=10.sp)
+                var confirmBetaApply by remember { mutableStateOf(false) }
+                Button(onClick={confirmBetaApply=true},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Blue)) { Text("Appliquer ce profil de test") }
+                Text("L'application remplace les données de démonstration des modules par celles du profil choisi. Tes achats cosmétiques et ta progression XP restent conservés.",color=Muted,fontSize=10.sp)
+                if(confirmBetaApply) AlertDialog(
+                    onDismissRequest={confirmBetaApply=false},containerColor=Panel,
+                    title={Text("Appliquer le profil Beta ?",color=White)},
+                    text={Text("Les habitudes, tâches, objectifs, routines, planning, séances et défis actuels seront remplacés par des données de test.",color=Muted)},
+                    confirmButton={TextButton(onClick={
+                        val preset=BetaProfiles.all.firstOrNull{it.name==selectedBeta} ?: BetaProfiles.all.first()
+                        val seed=repo.nextId()
+                        val today=repo.today()
+                        val demoHabits=when(preset.name) {
+                            "Débutant" -> listOf(Habit(seed+1,"Boire 1,5 L d'eau"),Habit(seed+2,"Marcher 20 minutes"))
+                            "Sportif" -> listOf(Habit(seed+1,"Séance de renforcement"),Habit(seed+2,"Marche rapide"),Habit(seed+3,"Étirements"))
+                            "Organisé" -> listOf(Habit(seed+1,"Planifier la journée"),Habit(seed+2,"Préparer les priorités"))
+                            "Testeur complet" -> listOf(Habit(seed+1,"Hydratation"),Habit(seed+2,"Sport"),Habit(seed+3,"Lecture"),Habit(seed+4,"Sommeil régulier"))
+                            else -> emptyList()
+                        }
+                        val demoTasks=when(preset.name) {
+                            "Débutant" -> listOf(TaskItem(seed+11,"Faire une courte marche"),TaskItem(seed+12,"Préparer une bouteille d'eau"))
+                            "Sportif" -> listOf(TaskItem(seed+11,"Préparer la séance"),TaskItem(seed+12,"Faire 30 minutes de cardio"),TaskItem(seed+13,"Récupération et étirements"))
+                            "Organisé" -> listOf(TaskItem(seed+11,"Vérifier le planning"),TaskItem(seed+12,"Traiter la priorité du jour"),TaskItem(seed+13,"Préparer demain"))
+                            "Testeur complet" -> listOf(TaskItem(seed+11,"Tester les tâches"),TaskItem(seed+12,"Valider une habitude",true),TaskItem(seed+13,"Mettre à jour un objectif"))
+                            else -> emptyList()
+                        }
+                        val demoGoals=when(preset.name) {
+                            "Débutant" -> listOf(Goal(seed+21,"Installer une routine",7,2))
+                            "Sportif" -> listOf(Goal(seed+21,"Effectuer 12 séances",12,4),Goal(seed+22,"Courir 20 km",20,6))
+                            "Organisé" -> listOf(Goal(seed+21,"Planifier 5 journées",5,2))
+                            "Testeur complet" -> listOf(Goal(seed+21,"Compléter 10 habitudes",10,3),Goal(seed+22,"Réaliser 8 séances",8,2))
+                            else -> emptyList()
+                        }
+                        val demoRoutines=if(preset.name=="Organisé"||preset.name=="Testeur complet") listOf(Routine(seed+31,"Routine du matin",127)) else if(preset.name=="Sportif") listOf(Routine(seed+31,"Échauffement",127),Routine(seed+32,"Mobilité",127)) else emptyList()
+                        val demoPlanner=if(preset.name=="Organisé"||preset.name=="Testeur complet") listOf(PlannerEntry(seed+41,"Planification de la journée",today,"09:00","Événement de démonstration")) else if(preset.name=="Sportif") listOf(PlannerEntry(seed+41,"Séance de sport",today,"18:00","Entraînement de test")) else emptyList()
+                        val demoSessions=if(preset.name=="Sportif"||preset.name=="Testeur complet") listOf(SportSession(seed+51,"Marche",1800,120,today),SportSession(seed+52,"Course",1500,190,today)) else emptyList()
+                        val demoChallenges=if(preset.name=="Testeur complet") listOf(Challenge(seed+61,"Semaine régulière",7,3),Challenge(seed+62,"Bouger davantage",5,2)) else if(preset.name=="Sportif") listOf(Challenge(seed+61,"5 séances sportives",5,2)) else emptyList()
+                        habits.clear();habits.addAll(demoHabits);repo.saveHabits(demoHabits)
+                        tasks.clear();tasks.addAll(demoTasks);repo.saveTasks(demoTasks)
+                        goals.clear();goals.addAll(demoGoals);repo.saveGoals(demoGoals)
+                        routines.clear();routines.addAll(demoRoutines);repo.saveRoutines(demoRoutines)
+                        plannerEntries.clear();plannerEntries.addAll(demoPlanner);repo.savePlannerEntries(demoPlanner)
+                        sessions.clear();sessions.addAll(demoSessions);repo.saveSportSessions(demoSessions)
+                        challenges.clear();challenges.addAll(demoChallenges);repo.saveChallenges(demoChallenges)
+                        repo.saveBetaProfile(preset.name)
+                        onProfileChanged(UserProfile(preset.displayName,preset.username,preset.bio,preset.focus,preset.dailyTarget))
+                        repo.saveThemeName(if(preset.name=="Sportif") "Océan" else if(preset.name=="Testeur complet") "Violet" else "AMOLED bleu")
+                        repo.saveHomeWidgets(setOf("summary","habits","tasks","goals","shortcuts"))
+                        confirmBetaApply=false
+                    }){Text("Remplacer et appliquer")}},
+                    dismissButton={TextButton(onClick={confirmBetaApply=false}){Text("Annuler")}}
+                )
             }
         }
         item {
