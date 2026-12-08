@@ -309,7 +309,6 @@ private fun GoalsPage(modifier: Modifier, list: MutableList<Goal>, repo: LocalRe
 private fun RoutinePage(
     modifier: Modifier,
     routines: MutableList<Routine>,
-    plannerEntries: MutableList<PlannerEntry>,
     repo: LocalRepository,
     rewards: RewardSettings,
     grant: (String, Int, Int) -> Unit
