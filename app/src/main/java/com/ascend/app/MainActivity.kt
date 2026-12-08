@@ -492,8 +492,9 @@ private fun AdminPage(
 @Composable
 private fun AdminSection(title: String, content: @Composable ColumnScope.()->Unit) {
     Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp),modifier=Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(15.dp),verticalArrangement=Arrangement.spacedBy(9.dp),content=content) {
+        Column(Modifier.padding(15.dp),verticalArrangement=Arrangement.spacedBy(9.dp)) {
             Text(title,color=White,fontWeight=FontWeight.Bold,fontSize=16.sp)
+            content()
         }
     }
 }
