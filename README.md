@@ -19,3 +19,6 @@ Lancer le workflow **Android CI** depuis GitHub Actions. L'APK debug est publié
 
 ## Confidentialité
 Les données fonctionnelles sont conservées sur l'appareil. Aucune permission réseau n'est déclarée. L'export chiffré et le verrouillage biométrique seront ajoutés ultérieurement.
+
+
+Build validation requested for V0.2.
