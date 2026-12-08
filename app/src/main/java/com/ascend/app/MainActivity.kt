@@ -40,6 +40,11 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun AscendApp(repo: LocalRepository) {
     var tab by remember { mutableIntStateOf(0) }
+    var progression by remember { mutableStateOf(repo.progression()) }
+    var rewards by remember { mutableStateOf(repo.rewards()) }
+    fun grant(key: String, xp: Int, coins: Int) {
+        if (repo.awardOnce(key, xp, coins)) progression = repo.progression()
+    }
     val habits = remember { mutableStateListOf<Habit>().apply { addAll(repo.habits()) } }
     val tasks = remember { mutableStateListOf<TaskItem>().apply { addAll(repo.tasks()) } }
     val goals = remember { mutableStateListOf<Goal>().apply { addAll(repo.goals()) } }
@@ -47,25 +52,27 @@ private fun AscendApp(repo: LocalRepository) {
     MaterialTheme(colorScheme = darkColorScheme(primary=Blue, background=Night, surface=Panel, onSurface=White)) {
         Scaffold(containerColor=Night, bottomBar={
             NavigationBar(containerColor=Color(0xFF0B1018)) {
-                val tabs = listOf("Accueil" to Icons.Filled.Home, "Sport" to Icons.Filled.FitnessCenter, "Habitudes" to Icons.Filled.Repeat, "Tâches" to Icons.Filled.CheckCircle, "Objectifs" to Icons.Filled.Flag)
+                val tabs = listOf("Accueil" to Icons.Filled.Home, "Sport" to Icons.Filled.FitnessCenter, "Habitudes" to Icons.Filled.Repeat, "Tâches" to Icons.Filled.CheckCircle, "Objectifs" to Icons.Filled.Flag, "Admin" to Icons.Filled.Settings)
                 tabs.forEachIndexed { i, item ->
                     NavigationBarItem(selected=tab==i, onClick={tab=i}, icon={Icon(item.second, item.first)}, label={Text(item.first,fontSize=10.sp)})
                 }
             }
         }) { pad ->
             when(tab) {
-                0 -> Home(Modifier.padding(pad), habits, tasks, goals, repo)
-                1 -> SportPage(Modifier.padding(pad), sessions, repo)
-                2 -> HabitsPage(Modifier.padding(pad), habits, repo)
-                3 -> TasksPage(Modifier.padding(pad), tasks, repo)
-                else -> GoalsPage(Modifier.padding(pad), goals, repo)
+                0 -> Home(Modifier.padding(pad), habits, tasks, goals, repo, progression)
+                1 -> SportPage(Modifier.padding(pad), sessions, repo, rewards, ::grant)
+                2 -> HabitsPage(Modifier.padding(pad), habits, repo, rewards, ::grant)
+                3 -> TasksPage(Modifier.padding(pad), tasks, repo, rewards, ::grant)
+                4 -> GoalsPage(Modifier.padding(pad), goals, repo, rewards, ::grant)
+                else -> AdminPage(Modifier.padding(pad), habits, tasks, goals, sessions, repo, progression, rewards,
+                    { progression = repo.progression() }, { rewards = it; repo.saveRewards(it) })
             }
         }
     }
 }
 
 @Composable
-private fun Home(modifier: Modifier, habits: List<Habit>, tasks: List<TaskItem>, goals: List<Goal>, repo: LocalRepository) {
+private fun Home(modifier: Modifier, habits: List<Habit>, tasks: List<TaskItem>, goals: List<Goal>, repo: LocalRepository, progression: Progression) {
     val done = habits.count { it.completedOn == repo.today() }
     val pending = tasks.count { !it.done }
     LazyColumn(modifier.fillMaxSize().background(Night), contentPadding=PaddingValues(20.dp), verticalArrangement=Arrangement.spacedBy(16.dp)) {
@@ -74,6 +81,7 @@ private fun Home(modifier: Modifier, habits: List<Habit>, tasks: List<TaskItem>,
             Text("Construis ta constance.",color=White,fontSize=25.sp,fontWeight=FontWeight.Bold)
             Text("Chaque effort compte.",color=Muted)
         }
+        item { ProgressionCard(progression) }
         item {
             Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(24.dp)) {
                 Column(Modifier.padding(20.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
@@ -105,7 +113,7 @@ private fun Home(modifier: Modifier, habits: List<Habit>, tasks: List<TaskItem>,
 }
 
 @Composable
-private fun HabitsPage(modifier: Modifier, list: MutableList<Habit>, repo: LocalRepository) {
+private fun HabitsPage(modifier: Modifier, list: MutableList<Habit>, repo: LocalRepository, rewards: RewardSettings, grant: (String,Int,Int)->Unit) {
     var add by remember { mutableStateOf(false) }
     Column(modifier.fillMaxSize().background(Night).padding(horizontal=20.dp)) {
         Header("Mes habitudes","Répète les actions qui comptent.") { add=true }
@@ -117,6 +125,7 @@ private fun HabitsPage(modifier: Modifier, list: MutableList<Habit>, repo: Local
                         Checkbox(h.completedOn==repo.today(),{ checked ->
                             val i=list.indexOfFirst{it.id==h.id}; if(i>=0) list[i]=h.copy(completedOn=if(checked) repo.today() else "")
                             repo.saveHabits(list.toList())
+                            if(checked) grant("habit:${h.id}:${repo.today()}", rewards.habitXp, rewards.habitCoins)
                         })
                         Text(h.title,color=White,modifier=Modifier.weight(1f))
                         IconButton(onClick={list.removeAll{it.id==h.id};repo.saveHabits(list.toList())}) { Icon(Icons.Filled.DeleteOutline,"Supprimer",tint=Muted) }
@@ -129,7 +138,7 @@ private fun HabitsPage(modifier: Modifier, list: MutableList<Habit>, repo: Local
 }
 
 @Composable
-private fun TasksPage(modifier: Modifier, list: MutableList<TaskItem>, repo: LocalRepository) {
+private fun TasksPage(modifier: Modifier, list: MutableList<TaskItem>, repo: LocalRepository, rewards: RewardSettings, grant: (String,Int,Int)->Unit) {
     var add by remember { mutableStateOf(false) }
     Column(modifier.fillMaxSize().background(Night).padding(horizontal=20.dp)) {
         Header("Mes tâches","Organise ce que tu dois accomplir.") { add=true }
@@ -141,6 +150,7 @@ private fun TasksPage(modifier: Modifier, list: MutableList<TaskItem>, repo: Loc
                         Checkbox(t.done,{ checked ->
                             val i=list.indexOfFirst{it.id==t.id}; if(i>=0) list[i]=t.copy(done=checked)
                             repo.saveTasks(list.toList())
+                            if(checked) grant("task:${t.id}", rewards.taskXp, rewards.taskCoins)
                         })
                         Text(t.title,color=if(t.done) Muted else White,modifier=Modifier.weight(1f))
                         IconButton(onClick={list.removeAll{it.id==t.id};repo.saveTasks(list.toList())}) { Icon(Icons.Filled.DeleteOutline,"Supprimer",tint=Muted) }
@@ -153,7 +163,7 @@ private fun TasksPage(modifier: Modifier, list: MutableList<TaskItem>, repo: Loc
 }
 
 @Composable
-private fun GoalsPage(modifier: Modifier, list: MutableList<Goal>, repo: LocalRepository) {
+private fun GoalsPage(modifier: Modifier, list: MutableList<Goal>, repo: LocalRepository, rewards: RewardSettings, grant: (String,Int,Int)->Unit) {
     var add by remember { mutableStateOf(false) }
     Column(modifier.fillMaxSize().background(Night).padding(horizontal=20.dp)) {
         Header("Mes objectifs","Découpe tes ambitions en étapes.") { add=true }
@@ -172,6 +182,7 @@ private fun GoalsPage(modifier: Modifier, list: MutableList<Goal>, repo: LocalRe
                             TextButton(enabled=g.progress<g.target,onClick={
                                 val i=list.indexOfFirst{it.id==g.id};if(i>=0)list[i]=g.copy(progress=g.progress+1)
                                 repo.saveGoals(list.toList())
+                                grant("goal:${g.id}:${g.progress+1}", rewards.goalXp, rewards.goalCoins)
                             }) { Text("+1 étape",color=Blue) }
                         }
                         if(g.dueDate.isNotBlank()) Text("Échéance : "+g.dueDate,color=Muted,fontSize=11.sp)
@@ -231,7 +242,7 @@ private fun fieldColors() = OutlinedTextFieldDefaults.colors(focusedTextColor=Wh
 private data class ActivityPreset(val name: String, val met: Double)
 
 @Composable
-private fun SportPage(modifier: Modifier, sessions: MutableList<SportSession>, repo: LocalRepository) {
+private fun SportPage(modifier: Modifier, sessions: MutableList<SportSession>, repo: LocalRepository, rewards: RewardSettings, grant: (String,Int,Int)->Unit) {
     val presets = listOf(
         ActivityPreset("Marche", 3.5), ActivityPreset("Course à pied", 8.0),
         ActivityPreset("Vélo", 6.8), ActivityPreset("Musculation", 5.0),
@@ -295,6 +306,8 @@ private fun SportPage(modifier: Modifier, sessions: MutableList<SportSession>, r
                         if(elapsed>0) {
                             sessions.add(0,SportSession(repo.nextId(),selected.name,elapsed,estimatedCalories,repo.today()))
                             repo.saveSportSessions(sessions.toList())
+                            val minutes = (elapsed / 60).coerceAtLeast(1)
+                            grant("sport:${sessions.first().id}", minutes * rewards.sportXpPerMinute, (minutes / 10) * rewards.sportCoinsPerTenMinutes)
                         }
                         elapsed=0
                     },modifier=Modifier.fillMaxWidth(),enabled=elapsed>0,colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF1D314E),contentColor=White)) {
@@ -330,4 +343,158 @@ private fun formatDuration(seconds: Int): String {
     val secs=seconds%60
     return if(hours>0) String.format(Locale.getDefault(),"%02d:%02d:%02d",hours,minutes,secs)
     else String.format(Locale.getDefault(),"%02d:%02d",minutes,secs)
+}
+
+@Composable
+private fun ProgressionCard(progression: Progression) {
+    val level = progression.xp / 100 + 1
+    val current = progression.xp % 100
+    Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(22.dp)) {
+        Column(Modifier.fillMaxWidth().padding(18.dp),verticalArrangement=Arrangement.spacedBy(9.dp)) {
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("NIVEAU $level",color=Blue,fontSize=11.sp,fontWeight=FontWeight.Bold,letterSpacing=1.5.sp)
+                    Text(progression.xp.toString()+" XP",color=White,fontSize=25.sp,fontWeight=FontWeight.Bold)
+                }
+                Column(horizontalAlignment=Alignment.End) {
+                    Text(progression.coins.toString(),color=White,fontSize=22.sp,fontWeight=FontWeight.Bold)
+                    Text("pièces",color=Muted,fontSize=11.sp)
+                }
+            }
+            LinearProgressIndicator(progress={current/100f},modifier=Modifier.fillMaxWidth(),color=Blue,trackColor=Line)
+            Text("$current / 100 XP avant le niveau suivant",color=Muted,fontSize=11.sp)
+        }
+    }
+}
+
+@Composable
+private fun AdminPage(
+    modifier: Modifier,
+    habits: MutableList<Habit>,
+    tasks: MutableList<TaskItem>,
+    goals: MutableList<Goal>,
+    sessions: MutableList<SportSession>,
+    repo: LocalRepository,
+    progression: Progression,
+    rewards: RewardSettings,
+    onProgressChanged: ()->Unit,
+    onRewardsChanged: (RewardSettings)->Unit
+) {
+    var xpAdjust by remember { mutableStateOf("0") }
+    var coinAdjust by remember { mutableStateOf("0") }
+    var habitXp by remember(rewards) { mutableStateOf(rewards.habitXp.toString()) }
+    var habitCoins by remember(rewards) { mutableStateOf(rewards.habitCoins.toString()) }
+    var taskXp by remember(rewards) { mutableStateOf(rewards.taskXp.toString()) }
+    var taskCoins by remember(rewards) { mutableStateOf(rewards.taskCoins.toString()) }
+    var goalXp by remember(rewards) { mutableStateOf(rewards.goalXp.toString()) }
+    var goalCoins by remember(rewards) { mutableStateOf(rewards.goalCoins.toString()) }
+    var sportXp by remember(rewards) { mutableStateOf(rewards.sportXpPerMinute.toString()) }
+    var sportCoins by remember(rewards) { mutableStateOf(rewards.sportCoinsPerTenMinutes.toString()) }
+    var confirmReset by remember { mutableStateOf(false) }
+    LazyColumn(modifier.fillMaxSize().background(Night),contentPadding=PaddingValues(18.dp),verticalArrangement=Arrangement.spacedBy(13.dp)) {
+        item {
+            Text("CENTRE D'ADMINISTRATION",color=Blue,fontSize=11.sp,fontWeight=FontWeight.Bold,letterSpacing=1.5.sp)
+            Text("Panneau admin",color=White,fontSize=25.sp,fontWeight=FontWeight.Bold)
+            Text("Gestion locale des modules, des récompenses et de la progression.",color=Muted,fontSize=12.sp)
+        }
+        item { ProgressionCard(progression) }
+        item {
+            AdminSection("Vue d'ensemble") {
+                Text("Habitudes : ${habits.size}   •   Tâches : ${tasks.size}",color=White)
+                Text("Objectifs : ${goals.size}   •   Séances : ${sessions.size}",color=White)
+                Text("Niveau ${progression.xp/100+1}   •   XP ${progression.xp}   •   Pièces ${progression.coins}",color=Muted,fontSize=12.sp)
+            }
+        }
+        item {
+            AdminSection("Économie et progression") {
+                OutlinedTextField(xpAdjust,{xpAdjust=it.filter{c->c=='-'||c.isDigit()}},label={Text("Ajustement XP (+ ou -)")},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number),colors=fieldColors(),modifier=Modifier.fillMaxWidth())
+                OutlinedTextField(coinAdjust,{coinAdjust=it.filter{c->c=='-'||c.isDigit()}},label={Text("Ajustement pièces (+ ou -)")},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number),colors=fieldColors(),modifier=Modifier.fillMaxWidth())
+                Button(onClick={
+                    repo.adjustProgression(xpAdjust.toIntOrNull()?:0,coinAdjust.toIntOrNull()?:0)
+                    xpAdjust="0";coinAdjust="0";onProgressChanged()
+                },modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Blue)) { Text("Appliquer l'ajustement") }
+                OutlinedButton(onClick={repo.resetProgression();onProgressChanged()},modifier=Modifier.fillMaxWidth()) { Text("Réinitialiser XP, pièces et récompenses attribuées") }
+            }
+        }
+        item {
+            AdminSection("Configuration des récompenses") {
+                RewardField("Habitude : XP",habitXp,{habitXp=it})
+                RewardField("Habitude : pièces",habitCoins,{habitCoins=it})
+                RewardField("Tâche terminée : XP",taskXp,{taskXp=it})
+                RewardField("Tâche terminée : pièces",taskCoins,{taskCoins=it})
+                RewardField("Étape d'objectif : XP",goalXp,{goalXp=it})
+                RewardField("Étape d'objectif : pièces",goalCoins,{goalCoins=it})
+                RewardField("Sport : XP par minute",sportXp,{sportXp=it})
+                RewardField("Sport : pièces par tranche de 10 min",sportCoins,{sportCoins=it})
+                Button(onClick={
+                    onRewardsChanged(RewardSettings(
+                        habitXp.toIntOrNull()?:0,habitCoins.toIntOrNull()?:0,
+                        taskXp.toIntOrNull()?:0,taskCoins.toIntOrNull()?:0,
+                        goalXp.toIntOrNull()?:0,goalCoins.toIntOrNull()?:0,
+                        sportXp.toIntOrNull()?:0,sportCoins.toIntOrNull()?:0
+                    ))
+                },modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Blue)) { Text("Enregistrer les récompenses") }
+            }
+        }
+        item {
+            AdminSection("Gestion des modules") {
+                Text("Habitudes",color=Blue,fontWeight=FontWeight.Bold)
+                if(habits.isEmpty()) Text("Aucune donnée",color=Muted)
+                habits.forEach { h -> AdminRow(h.title, "Supprimer") { habits.removeAll{it.id==h.id};repo.saveHabits(habits.toList()) } }
+                Divider(color=Line)
+                Text("Tâches",color=Blue,fontWeight=FontWeight.Bold)
+                if(tasks.isEmpty()) Text("Aucune donnée",color=Muted)
+                tasks.forEach { t -> AdminRow(t.title + if(t.done) " · terminée" else " · à faire", "Supprimer") { tasks.removeAll{it.id==t.id};repo.saveTasks(tasks.toList()) } }
+                Divider(color=Line)
+                Text("Objectifs",color=Blue,fontWeight=FontWeight.Bold)
+                if(goals.isEmpty()) Text("Aucune donnée",color=Muted)
+                goals.forEach { g -> AdminRow(g.title + " · ${g.progress}/${g.target}", "Supprimer") { goals.removeAll{it.id==g.id};repo.saveGoals(goals.toList()) } }
+                Divider(color=Line)
+                Text("Séances sportives",color=Blue,fontWeight=FontWeight.Bold)
+                if(sessions.isEmpty()) Text("Aucune donnée",color=Muted)
+                sessions.forEach { s -> AdminRow(s.activity + " · " + formatDuration(s.durationSeconds), "Supprimer") { sessions.removeAll{it.id==s.id};repo.saveSportSessions(sessions.toList()) } }
+            }
+        }
+        item {
+            AdminSection("Maintenance") {
+                Text("Les actions ci-dessous modifient uniquement les données locales de cette installation.",color=Muted,fontSize=12.sp)
+                OutlinedButton(onClick={repo.clearModule("habits");habits.clear()},modifier=Modifier.fillMaxWidth()) { Text("Vider les habitudes") }
+                OutlinedButton(onClick={repo.clearModule("tasks");tasks.clear()},modifier=Modifier.fillMaxWidth()) { Text("Vider les tâches") }
+                OutlinedButton(onClick={repo.clearModule("goals");goals.clear()},modifier=Modifier.fillMaxWidth()) { Text("Vider les objectifs") }
+                OutlinedButton(onClick={repo.clearModule("sport");sessions.clear()},modifier=Modifier.fillMaxWidth()) { Text("Vider les séances sportives") }
+                Button(onClick={confirmReset=true},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF9B3038))) { Text("Réinitialiser toute l'application") }
+            }
+        }
+        item { Text("Panneau local sans compte ni serveur. Il n'est pas protégé par un PIN dans cette version.",color=Muted,fontSize=10.sp) }
+    }
+    if(confirmReset) AlertDialog(
+        onDismissRequest={confirmReset=false},containerColor=Panel,
+        title={Text("Réinitialiser ASCEND ?",color=White)},
+        text={Text("Toutes les habitudes, tâches, objectifs, séances, XP, pièces et réglages seront effacés de cet appareil.",color=Muted)},
+        confirmButton={TextButton(onClick={
+            repo.resetAll();habits.clear();tasks.clear();goals.clear();sessions.clear()
+            onProgressChanged();onRewardsChanged(RewardSettings());confirmReset=false
+        }){Text("Tout effacer",color=Color(0xFFFF6B72))}},
+        dismissButton={TextButton(onClick={confirmReset=false}){Text("Annuler",color=Muted)}}
+    )
+}
+
+@Composable
+private fun AdminSection(title: String, content: @Composable ColumnScope.()->Unit) {
+    Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp),modifier=Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(15.dp),verticalArrangement=Arrangement.spacedBy(9.dp),content=content) {
+            Text(title,color=White,fontWeight=FontWeight.Bold,fontSize=16.sp)
+        }
+    }
+}
+@Composable
+private fun RewardField(label: String,value: String,onValue: (String)->Unit) {
+    OutlinedTextField(value,onValue,modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text(label)},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number),colors=fieldColors())
+}
+@Composable
+private fun AdminRow(title: String,action: String,onClick: ()->Unit) {
+    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+        Text(title,color=White,fontSize=12.sp,modifier=Modifier.weight(1f))
+        TextButton(onClick=onClick) { Text(action,color=Color(0xFFFF777F),fontSize=11.sp) }
+    }
 }

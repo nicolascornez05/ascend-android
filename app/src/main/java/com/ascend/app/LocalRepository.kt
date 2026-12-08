@@ -9,6 +9,13 @@ data class Habit(val id: Long, val title: String, val completedOn: String = "")
 data class TaskItem(val id: Long, val title: String, val done: Boolean = false)
 data class Goal(val id: Long, val title: String, val target: Int, val progress: Int = 0, val dueDate: String = "")
 data class SportSession(val id: Long, val activity: String, val durationSeconds: Int, val calories: Int, val date: String)
+data class Progression(val xp: Int = 0, val coins: Int = 0)
+data class RewardSettings(
+    val habitXp: Int = 10, val habitCoins: Int = 2,
+    val taskXp: Int = 5, val taskCoins: Int = 1,
+    val goalXp: Int = 15, val goalCoins: Int = 3,
+    val sportXpPerMinute: Int = 1, val sportCoinsPerTenMinutes: Int = 2
+)
 
 class LocalRepository(context: Context) {
     private val prefs = context.getSharedPreferences("ascend_local_v1", Context.MODE_PRIVATE)
@@ -27,4 +34,56 @@ class LocalRepository(context: Context) {
     fun saveGoals(v: List<Goal>) = write("goals", JSONArray().apply { v.forEach { put(JSONObject().put("id",it.id).put("title",it.title).put("target",it.target).put("progress",it.progress).put("dueDate",it.dueDate)) } })
     fun sportSessions() = array("sport_sessions").map { SportSession(it.getLong("id"), it.optString("activity"), it.optInt("durationSeconds"), it.optInt("calories"), it.optString("date")) }
     fun saveSportSessions(v: List<SportSession>) = write("sport_sessions", JSONArray().apply { v.forEach { put(JSONObject().put("id",it.id).put("activity",it.activity).put("durationSeconds",it.durationSeconds).put("calories",it.calories).put("date",it.date)) } })
+
+    fun progression() = Progression(prefs.getInt("progress_xp", 0), prefs.getInt("progress_coins", 0))
+    fun saveProgression(value: Progression) {
+        prefs.edit().putInt("progress_xp", value.xp.coerceAtLeast(0))
+            .putInt("progress_coins", value.coins.coerceAtLeast(0)).apply()
+    }
+    fun adjustProgression(xpDelta: Int, coinDelta: Int) {
+        val old = progression()
+        saveProgression(Progression((old.xp + xpDelta).coerceAtLeast(0), (old.coins + coinDelta).coerceAtLeast(0)))
+    }
+    fun rewards(): RewardSettings {
+        val j = try { JSONObject(prefs.getString("reward_settings", "{}") ?: "{}") } catch (_: Exception) { JSONObject() }
+        val d = RewardSettings()
+        return RewardSettings(
+            j.optInt("habitXp", d.habitXp).coerceIn(0, 10000), j.optInt("habitCoins", d.habitCoins).coerceIn(0, 10000),
+            j.optInt("taskXp", d.taskXp).coerceIn(0, 10000), j.optInt("taskCoins", d.taskCoins).coerceIn(0, 10000),
+            j.optInt("goalXp", d.goalXp).coerceIn(0, 10000), j.optInt("goalCoins", d.goalCoins).coerceIn(0, 10000),
+            j.optInt("sportXpPerMinute", d.sportXpPerMinute).coerceIn(0, 1000),
+            j.optInt("sportCoinsPerTenMinutes", d.sportCoinsPerTenMinutes).coerceIn(0, 1000)
+        )
+    }
+    fun saveRewards(r: RewardSettings) {
+        prefs.edit().putString("reward_settings", JSONObject()
+            .put("habitXp",r.habitXp).put("habitCoins",r.habitCoins)
+            .put("taskXp",r.taskXp).put("taskCoins",r.taskCoins)
+            .put("goalXp",r.goalXp).put("goalCoins",r.goalCoins)
+            .put("sportXpPerMinute",r.sportXpPerMinute)
+            .put("sportCoinsPerTenMinutes",r.sportCoinsPerTenMinutes).toString()).apply()
+    }
+    fun awardOnce(key: String, xp: Int, coins: Int): Boolean {
+        val awarded = try { JSONArray(prefs.getString("awarded_rewards", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
+        for (i in 0 until awarded.length()) if (awarded.optString(i) == key) return false
+        awarded.put(key)
+        prefs.edit().putString("awarded_rewards", awarded.toString()).apply()
+        adjustProgression(xp.coerceAtLeast(0), coins.coerceAtLeast(0))
+        return true
+    }
+    fun clearModule(module: String) {
+        val key = when(module) {
+            "habits" -> "habits"
+            "tasks" -> "tasks"
+            "goals" -> "goals"
+            "sport" -> "sport_sessions"
+            else -> return
+        }
+        prefs.edit().putString(key, "[]").apply()
+    }
+    fun resetProgression() {
+        prefs.edit().putInt("progress_xp",0).putInt("progress_coins",0)
+            .putString("awarded_rewards","[]").apply()
+    }
+    fun resetAll() { prefs.edit().clear().apply() }
 }
