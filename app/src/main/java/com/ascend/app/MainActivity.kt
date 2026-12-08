@@ -53,6 +53,7 @@ private fun AscendApp(repo: LocalRepository) {
     val tasks = remember { mutableStateListOf<TaskItem>().apply { addAll(repo.tasks()) } }
     val goals = remember { mutableStateListOf<Goal>().apply { addAll(repo.goals()) } }
     val sessions = remember { mutableStateListOf<SportSession>().apply { addAll(repo.sportSessions()) } }
+    val routines = remember { mutableStateListOf<Routine>().apply { addAll(repo.routines()) } }
 
     val menuItems = buildList {
         add(0 to ("Accueil" to Icons.Filled.Home))
@@ -60,8 +61,9 @@ private fun AscendApp(repo: LocalRepository) {
         add(2 to ("Habitudes" to Icons.Filled.Repeat))
         add(3 to ("Tâches" to Icons.Filled.CheckCircle))
         add(4 to ("Objectifs" to Icons.Filled.Flag))
-        if (BuildConfig.EXPERIMENTAL_BUILD) add(5 to ("Administration" to Icons.Filled.Settings))
-        add((if (BuildConfig.EXPERIMENTAL_BUILD) 6 else 5) to ("Boutique" to Icons.Filled.ShoppingCart))
+        add(5 to ("Routines" to Icons.Filled.EventAvailable))
+        if (BuildConfig.EXPERIMENTAL_BUILD) add(6 to ("Administration" to Icons.Filled.Settings))
+        add((if (BuildConfig.EXPERIMENTAL_BUILD) 7 else 6) to ("Boutique" to Icons.Filled.ShoppingCart))
     }
     val currentTitle = menuItems.firstOrNull { it.first == tab }?.second?.first ?: "ASCEND"
 
@@ -116,7 +118,7 @@ private fun AscendApp(repo: LocalRepository) {
                         }
                         Spacer(Modifier.weight(1f))
                         HorizontalDivider(color=Line)
-                        Text("Version " + if(BuildConfig.EXPERIMENTAL_BUILD) "0.5 EXPÉRIMENTALE" else "0.5 STABLE",
+                        Text("Version " + if(BuildConfig.EXPERIMENTAL_BUILD) "0.6 EXPÉRIMENTALE" else "0.6 STABLE",
                             color=Muted, fontSize=10.sp, modifier=Modifier.padding(12.dp))
                     }
                 }
@@ -151,8 +153,9 @@ private fun AscendApp(repo: LocalRepository) {
                     2 -> HabitsPage(Modifier.padding(pad), habits, repo, rewards, ::grant)
                     3 -> TasksPage(Modifier.padding(pad), tasks, repo, rewards, ::grant)
                     4 -> GoalsPage(Modifier.padding(pad), goals, repo, rewards, ::grant)
-                    else -> if (BuildConfig.EXPERIMENTAL_BUILD && tab == 5) {
-                        AdminPage(Modifier.padding(pad), habits, tasks, goals, sessions, repo, progression, rewards,
+                    5 -> RoutinePage(Modifier.padding(pad), routines, repo, rewards) { key, xp, coins -> grant(key, xp, coins); progression = repo.progression() }
+                    else -> if (BuildConfig.EXPERIMENTAL_BUILD && tab == 6) {
+                        AdminPage(Modifier.padding(pad), habits, tasks, goals, sessions, routines, repo, progression, rewards,
                             { progression = repo.progression() }, { rewards = it; repo.saveRewards(it) })
                     } else {
                         ShopPage(Modifier.padding(pad), repo, progression, { progression = repo.progression() })
@@ -284,6 +287,117 @@ private fun GoalsPage(modifier: Modifier, list: MutableList<Goal>, repo: LocalRe
         }
     }
     if(add) GoalDialog({add=false}) { title,target,due -> list.add(Goal(repo.nextId(),title,target,0,due));repo.saveGoals(list.toList());add=false }
+}
+
+
+@Composable
+private fun RoutinePage(
+    modifier: Modifier,
+    routines: MutableList<Routine>,
+    repo: LocalRepository,
+    rewards: RewardSettings,
+    grant: (String, Int, Int) -> Unit
+) {
+    var add by remember { mutableStateOf(false) }
+    val todayBit = 1 shl (java.time.LocalDate.now().dayOfWeek.value - 1)
+    val todayNames = listOf("Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche")
+    val todayName = todayNames[java.time.LocalDate.now().dayOfWeek.value - 1]
+    val todayRoutines = routines.filter { it.daysMask and todayBit != 0 }
+    val completed = todayRoutines.count { it.completedOn == repo.today() }
+
+    Column(modifier.fillMaxSize().background(Night).padding(horizontal=20.dp)) {
+        Row(Modifier.fillMaxWidth().padding(top=26.dp,bottom=18.dp),verticalAlignment=Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("MES ROUTINES",color=Blue,fontSize=11.sp,fontWeight=FontWeight.Bold,letterSpacing=1.6.sp)
+                Text("Organise ta semaine.",color=White,fontSize=25.sp,fontWeight=FontWeight.Bold)
+                Text("$todayName · $completed / ${todayRoutines.size} terminée(s)",color=Muted,fontSize=12.sp)
+            }
+            FilledTonalIconButton(onClick={add=true}) { Icon(Icons.Filled.Add,"Créer une routine",tint=Blue) }
+        }
+        Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(20.dp),modifier=Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(9.dp)) {
+                Text("PROGRESSION DU JOUR",color=Muted,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.2.sp)
+                LinearProgressIndicator(
+                    progress={if(todayRoutines.isEmpty()) 0f else completed.toFloat()/todayRoutines.size},
+                    modifier=Modifier.fillMaxWidth(),color=Blue,trackColor=Line
+                )
+                Text(if(todayRoutines.isEmpty()) "Aucune routine prévue aujourd'hui" else "$completed sur ${todayRoutines.size} routines validées",color=White,fontSize=13.sp)
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+        Text("À FAIRE AUJOURD'HUI",color=Muted,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.3.sp)
+        if(todayRoutines.isEmpty()) {
+            Empty("Aucune routine prévue","Crée une routine et choisis les jours où tu souhaites la répéter.")
+        } else {
+            LazyColumn(verticalArrangement=Arrangement.spacedBy(9.dp),contentPadding=PaddingValues(bottom=18.dp)) {
+                items(todayRoutines,key={it.id}) { routine ->
+                    Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(17.dp)) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal=12.dp,vertical=10.dp),verticalAlignment=Alignment.CenterVertically) {
+                            Checkbox(
+                                checked=routine.completedOn==repo.today(),
+                                onCheckedChange={ checked ->
+                                    val i=routines.indexOfFirst{it.id==routine.id}
+                                    if(i>=0) {
+                                        routines[i]=routine.copy(completedOn=if(checked) repo.today() else "")
+                                        repo.saveRoutines(routines.toList())
+                                        if(checked) grant("routine:${routine.id}:${repo.today()}",8,2)
+                                    }
+                                }
+                            )
+                            Column(Modifier.weight(1f)) {
+                                Text(routine.title,color=if(routine.completedOn==repo.today()) Muted else White,fontWeight=FontWeight.SemiBold)
+                                Text("Répétition hebdomadaire",color=Muted,fontSize=10.sp)
+                            }
+                            IconButton(onClick={routines.removeAll{it.id==routine.id};repo.saveRoutines(routines.toList())}) {
+                                Icon(Icons.Filled.DeleteOutline,"Supprimer la routine",tint=Muted)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Text("Récompense : 8 XP et 2 pièces par routine validée chaque jour.",color=Muted,fontSize=10.sp)
+    }
+    if(add) RoutineDialog(
+        onDismiss={add=false},
+        onSave={title,mask ->
+            routines.add(Routine(repo.nextId(),title,mask))
+            repo.saveRoutines(routines.toList())
+            add=false
+        }
+    )
+}
+
+@Composable
+private fun RoutineDialog(onDismiss:()->Unit,onSave:(String,Int)->Unit) {
+    val days=listOf("Lun","Mar","Mer","Jeu","Ven","Sam","Dim")
+    var title by remember { mutableStateOf("") }
+    var mask by remember { mutableIntStateOf(127) }
+    AlertDialog(
+        onDismissRequest=onDismiss,
+        containerColor=Panel,
+        title={Text("Nouvelle routine",color=White)},
+        text={
+            Column(verticalArrangement=Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value=title,onValueChange={title=it},singleLine=true,
+                    label={Text("Nom de la routine")},placeholder={Text("Ex. Lire 15 minutes")},
+                    colors=fieldColors(),modifier=Modifier.fillMaxWidth()
+                )
+                Text("Jours de répétition",color=Muted,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
+                days.forEachIndexed { index, day ->
+                    Row(verticalAlignment=Alignment.CenterVertically) {
+                        Checkbox(checked=mask and (1 shl index)!=0,onCheckedChange={checked ->
+                            mask=if(checked) mask or (1 shl index) else mask and (1 shl index).inv()
+                        })
+                        Text(day,color=White)
+                    }
+                }
+            }
+        },
+        confirmButton={TextButton(enabled=title.isNotBlank() && mask!=0,onClick={onSave(title.trim(),mask)}){Text("Créer",color=Blue)}},
+        dismissButton={TextButton(onClick=onDismiss){Text("Annuler",color=Muted)}}
+    )
 }
 
 @Composable
@@ -476,6 +590,7 @@ private fun AdminPage(
     tasks: MutableList<TaskItem>,
     goals: MutableList<Goal>,
     sessions: MutableList<SportSession>,
+    routines: MutableList<Routine>,
     repo: LocalRepository,
     progression: Progression,
     rewards: RewardSettings,
@@ -504,6 +619,7 @@ private fun AdminPage(
             AdminSection("Vue d'ensemble") {
                 Text("Habitudes : ${habits.size}   •   Tâches : ${tasks.size}",color=White)
                 Text("Objectifs : ${goals.size}   •   Séances : ${sessions.size}",color=White)
+                Text("Routines : ${routines.size}",color=White)
                 Text("Niveau ${progression.xp/100+1}   •   XP ${progression.xp}   •   Pièces ${progression.coins}",color=Muted,fontSize=12.sp)
             }
         }
@@ -552,6 +668,10 @@ private fun AdminPage(
                 if(goals.isEmpty()) Text("Aucune donnée",color=Muted)
                 goals.forEach { g -> AdminRow(g.title + " · ${g.progress}/${g.target}", "Supprimer") { goals.removeAll{it.id==g.id};repo.saveGoals(goals.toList()) } }
                 Divider(color=Line)
+                Text("Routines",color=Blue,fontWeight=FontWeight.Bold)
+                if(routines.isEmpty()) Text("Aucune donnée",color=Muted)
+                routines.forEach { r -> AdminRow(r.title, "Supprimer") { routines.removeAll{it.id==r.id};repo.saveRoutines(routines.toList()) } }
+                Divider(color=Line)
                 Text("Séances sportives",color=Blue,fontWeight=FontWeight.Bold)
                 if(sessions.isEmpty()) Text("Aucune donnée",color=Muted)
                 sessions.forEach { s -> AdminRow(s.activity + " · " + formatDuration(s.durationSeconds), "Supprimer") { sessions.removeAll{it.id==s.id};repo.saveSportSessions(sessions.toList()) } }
@@ -564,6 +684,7 @@ private fun AdminPage(
                 OutlinedButton(onClick={repo.clearModule("tasks");tasks.clear()},modifier=Modifier.fillMaxWidth()) { Text("Vider les tâches") }
                 OutlinedButton(onClick={repo.clearModule("goals");goals.clear()},modifier=Modifier.fillMaxWidth()) { Text("Vider les objectifs") }
                 OutlinedButton(onClick={repo.clearModule("sport");sessions.clear()},modifier=Modifier.fillMaxWidth()) { Text("Vider les séances sportives") }
+                OutlinedButton(onClick={repo.clearModule("routines");routines.clear()},modifier=Modifier.fillMaxWidth()) { Text("Vider les routines") }
                 Button(onClick={confirmReset=true},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF9B3038))) { Text("Réinitialiser toute l'application") }
             }
         }

@@ -1,14 +1,15 @@
 # ASCEND
 
-Application Android locale de discipline personnelle, habitudes et sport.
+Application Android locale de discipline personnelle, habitudes, sport et planification.
 
-## Version actuelle : V0.5
-- Interface AMOLED sombre avec accent bleu
+## Version actuelle : V0.6
+- Interface AMOLED sombre avec accent bleu et menu vertical latéral repliable
 - Accueil, sport, habitudes, tâches et objectifs
+- Routines hebdomadaires personnalisables par jour, avec validation quotidienne
+- Récompenses de routines : 8 XP et 2 pièces virtuelles par validation quotidienne
 - Boutique virtuelle : badges, cadres, titres, icônes, thèmes et effets
 - Achats uniquement avec les pièces virtuelles gagnées dans l'application
 - Inventaire local, équipement par catégorie et protection contre les achats en double
-- Aucun achat en argent réel, aucun abonnement, aucune publicité et aucun avantage de gameplay acheté
 - Progression XP/niveaux, pièces et indice de discipline
 - Panneau Admin réservé aux builds expérimentales (debug) ; absent de la navigation des builds stables (release)
 - Données conservées localement, sans compte ni serveur
