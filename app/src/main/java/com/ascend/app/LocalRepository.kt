@@ -8,6 +8,7 @@ import java.time.LocalDate
 data class Habit(val id: Long, val title: String, val completedOn: String = "")
 data class TaskItem(val id: Long, val title: String, val done: Boolean = false)
 data class Goal(val id: Long, val title: String, val target: Int, val progress: Int = 0, val dueDate: String = "")
+data class SportSession(val id: Long, val activity: String, val durationSeconds: Int, val calories: Int, val date: String)
 
 class LocalRepository(context: Context) {
     private val prefs = context.getSharedPreferences("ascend_local_v1", Context.MODE_PRIVATE)
@@ -24,4 +25,6 @@ class LocalRepository(context: Context) {
     fun saveHabits(v: List<Habit>) = write("habits", JSONArray().apply { v.forEach { put(JSONObject().put("id",it.id).put("title",it.title).put("completedOn",it.completedOn)) } })
     fun saveTasks(v: List<TaskItem>) = write("tasks", JSONArray().apply { v.forEach { put(JSONObject().put("id",it.id).put("title",it.title).put("done",it.done)) } })
     fun saveGoals(v: List<Goal>) = write("goals", JSONArray().apply { v.forEach { put(JSONObject().put("id",it.id).put("title",it.title).put("target",it.target).put("progress",it.progress).put("dueDate",it.dueDate)) } })
+    fun sportSessions() = array("sport_sessions").map { SportSession(it.getLong("id"), it.optString("activity"), it.optInt("durationSeconds"), it.optInt("calories"), it.optString("date")) }
+    fun saveSportSessions(v: List<SportSession>) = write("sport_sessions", JSONArray().apply { v.forEach { put(JSONObject().put("id",it.id).put("activity",it.activity).put("durationSeconds",it.durationSeconds).put("calories",it.calories).put("date",it.date)) } })
 }
