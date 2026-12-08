@@ -67,8 +67,9 @@ private fun AscendApp(repo: LocalRepository) {
         add(5 to ("Routines" to Icons.Filled.EventAvailable))
         add(6 to ("Planning" to Icons.Filled.CalendarMonth))
         add(7 to ("Profil" to Icons.Filled.AccountCircle))
-        if (BuildConfig.EXPERIMENTAL_BUILD) add(8 to ("Administration" to Icons.Filled.Settings))
-        add((if (BuildConfig.EXPERIMENTAL_BUILD) 9 else 8) to ("Boutique" to Icons.Filled.ShoppingCart))
+        add(8 to ("Statistiques" to Icons.Filled.Insights))
+        if (BuildConfig.EXPERIMENTAL_BUILD) add(9 to ("Administration" to Icons.Filled.Settings))
+        add((if (BuildConfig.EXPERIMENTAL_BUILD) 10 else 9) to ("Boutique" to Icons.Filled.ShoppingCart))
     }
     val currentTitle = menuItems.firstOrNull { it.first == tab }?.second?.first ?: "ASCEND"
 
@@ -131,7 +132,7 @@ private fun AscendApp(repo: LocalRepository) {
                             Icon(Icons.Filled.Security,null,tint=Blue,modifier=Modifier.size(16.dp))
                             Spacer(Modifier.width(8.dp))
                             Text("100 % local · hors ligne",color=Muted,fontSize=10.sp,modifier=Modifier.weight(1f))
-                            Text(if(BuildConfig.EXPERIMENTAL_BUILD) "BETA 0.8" else "0.8 STABLE",color=Blue,fontSize=9.sp,fontWeight=FontWeight.Bold)
+                            Text(if(BuildConfig.EXPERIMENTAL_BUILD) "BETA 0.9" else "0.9 STABLE",color=Blue,fontSize=9.sp,fontWeight=FontWeight.Bold)
                         }
                     }
                 }
@@ -169,7 +170,8 @@ private fun AscendApp(repo: LocalRepository) {
                     5 -> RoutinePage(Modifier.padding(pad), routines, repo, rewards) { key, xp, coins -> grant(key, xp, coins); progression = repo.progression() }
                     6 -> PlannerPage(Modifier.padding(pad), plannerEntries, repo)
                     7 -> ProfilePage(Modifier.padding(pad), profile, { profile = it; repo.saveProfile(it) }, progression, habits, tasks, goals, sessions, repo)
-                    else -> if (BuildConfig.EXPERIMENTAL_BUILD && tab == 8) {
+                    8 -> StatsPage(Modifier.padding(pad), habits, tasks, goals, sessions, routines, plannerEntries, progression, profile.dailyTarget)
+                    else -> if (BuildConfig.EXPERIMENTAL_BUILD && tab == 9) {
                         AdminPage(Modifier.padding(pad), habits, tasks, goals, sessions, routines, plannerEntries, repo, progression, rewards,
                             { progression = repo.progression() }, { rewards = it; repo.saveRewards(it) })
                     } else {

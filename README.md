@@ -2,7 +2,11 @@
 
 Application Android locale de discipline personnelle, habitudes, sport et planification.
 
-## Version actuelle : V0.8
+## Version actuelle : V0.9
+- Nouveau tableau de bord Statistiques : bilan global, progression du jour et récapitulatif sportif de la semaine
+- Graphique hebdomadaire des minutes de sport, avec détail des séances récentes
+- Indicateurs des habitudes, tâches, objectifs, routines et événements à venir
+- Données calculées à partir des informations locales existantes, sans compte ni serveur
 - Interface AMOLED sombre avec accent bleu et menu latéral repensé, compact et scrollable
 - Accueil, sport, habitudes, tâches et objectifs
 - Routines hebdomadaires personnalisables par jour, avec validation quotidienne
