@@ -44,6 +44,7 @@ private fun AscendApp(repo: LocalRepository) {
     var tab by remember { mutableIntStateOf(0) }
     var progression by remember { mutableStateOf(repo.progression()) }
     var rewards by remember { mutableStateOf(repo.rewards()) }
+    var profile by remember { mutableStateOf(repo.profile()) }
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     fun grant(key: String, xp: Int, coins: Int) {
@@ -62,8 +63,9 @@ private fun AscendApp(repo: LocalRepository) {
         add(3 to ("Tâches" to Icons.Filled.CheckCircle))
         add(4 to ("Objectifs" to Icons.Filled.Flag))
         add(5 to ("Routines" to Icons.Filled.EventAvailable))
-        if (BuildConfig.EXPERIMENTAL_BUILD) add(6 to ("Administration" to Icons.Filled.Settings))
-        add((if (BuildConfig.EXPERIMENTAL_BUILD) 7 else 6) to ("Boutique" to Icons.Filled.ShoppingCart))
+        add(6 to ("Profil" to Icons.Filled.AccountCircle))
+        if (BuildConfig.EXPERIMENTAL_BUILD) add(7 to ("Administration" to Icons.Filled.Settings))
+        add((if (BuildConfig.EXPERIMENTAL_BUILD) 8 else 7) to ("Boutique" to Icons.Filled.ShoppingCart))
     }
     val currentTitle = menuItems.firstOrNull { it.first == tab }?.second?.first ?: "ASCEND"
 
@@ -118,7 +120,7 @@ private fun AscendApp(repo: LocalRepository) {
                         }
                         Spacer(Modifier.weight(1f))
                         HorizontalDivider(color=Line)
-                        Text("Version " + if(BuildConfig.EXPERIMENTAL_BUILD) "0.6 EXPÉRIMENTALE" else "0.6 STABLE",
+                        Text("Version " + if(BuildConfig.EXPERIMENTAL_BUILD) "0.7 EXPÉRIMENTALE" else "0.7 STABLE",
                             color=Muted, fontSize=10.sp, modifier=Modifier.padding(12.dp))
                     }
                 }
@@ -154,7 +156,8 @@ private fun AscendApp(repo: LocalRepository) {
                     3 -> TasksPage(Modifier.padding(pad), tasks, repo, rewards, ::grant)
                     4 -> GoalsPage(Modifier.padding(pad), goals, repo, rewards, ::grant)
                     5 -> RoutinePage(Modifier.padding(pad), routines, repo, rewards) { key, xp, coins -> grant(key, xp, coins); progression = repo.progression() }
-                    else -> if (BuildConfig.EXPERIMENTAL_BUILD && tab == 6) {
+                    6 -> ProfilePage(Modifier.padding(pad), profile, { profile = it; repo.saveProfile(it) }, progression, habits, tasks, goals, sessions, repo)
+                    else -> if (BuildConfig.EXPERIMENTAL_BUILD && tab == 7) {
                         AdminPage(Modifier.padding(pad), habits, tasks, goals, sessions, routines, repo, progression, rewards,
                             { progression = repo.progression() }, { rewards = it; repo.saveRewards(it) })
                     } else {
@@ -580,6 +583,94 @@ private fun ProgressionCard(progression: Progression, discipline: Int) {
             Text("$current / 100 XP avant le niveau suivant",color=Muted,fontSize=11.sp)
             Text("Indice de discipline : $discipline / 100",color=Blue,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
         }
+    }
+}
+
+
+@Composable
+private fun ProfilePage(
+    modifier: Modifier, savedProfile: UserProfile, onSave: (UserProfile) -> Unit, progression: Progression,
+    habits: List<Habit>, tasks: List<TaskItem>, goals: List<Goal>, sessions: List<SportSession>, repo: LocalRepository
+) {
+    var displayName by remember(savedProfile) { mutableStateOf(savedProfile.displayName) }
+    var username by remember(savedProfile) { mutableStateOf(savedProfile.username) }
+    var bio by remember(savedProfile) { mutableStateOf(savedProfile.bio) }
+    var focus by remember(savedProfile) { mutableStateOf(savedProfile.focus) }
+    var dailyTarget by remember(savedProfile) { mutableStateOf(savedProfile.dailyTarget.toString()) }
+    var savedMessage by remember { mutableStateOf("") }
+    val equipped = repo.equippedItems()
+    val owned = repo.ownedItems()
+    val level = progression.xp / 100 + 1
+    val completedHabits = habits.count { it.completedOn == repo.today() }
+    val doneTasks = tasks.count { it.done }
+    val sportMinutes = sessions.sumOf { it.durationSeconds } / 60
+    val avatar = when(equipped["Avatars"]) {
+        "avatar_lightning" -> "ϟ"; "avatar_star" -> "★"; "avatar_leaf" -> "❖"; "avatar_flame" -> "♨"; else -> "A"
+    }
+    val title = when(equipped["Titres"]) {
+        "title_runner" -> "Athlète constant"; "title_builder" -> "Bâtisseur"
+        "title_focus" -> "Esprit concentré"; "title_creator" -> "Créateur de progrès"; else -> "En progression"
+    }
+    val frame = if(equipped["Cadres"] == "frame_neon") Blue else if(equipped["Cadres"] == "frame_gold") Color(0xFFFFC857) else Line
+    val themeName = when(equipped["Thèmes"]) {
+        "theme_ocean" -> "Océan"; "theme_violet" -> "Violet"; "theme_sunset" -> "Crépuscule"; else -> "AMOLED bleu"
+    }
+    val iconName = when(equipped["Icônes"]) {
+        "icon_flame" -> "Flamme"; "icon_star" -> "Étoile"; "icon_leaf" -> "Feuille"; else -> "Classique"
+    }
+    LazyColumn(modifier.fillMaxSize().background(Night), contentPadding=PaddingValues(18.dp), verticalArrangement=Arrangement.spacedBy(14.dp)) {
+        item {
+            Text("ESPACE PERSONNEL",color=Blue,fontSize=11.sp,fontWeight=FontWeight.Bold,letterSpacing=1.5.sp)
+            Text("Mon profil",color=White,fontSize=27.sp,fontWeight=FontWeight.Bold)
+            Text("Consulte et modifie toutes tes informations sur cette page.",color=Muted,fontSize=12.sp)
+        }
+        item {
+            Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(24.dp),border=androidx.compose.foundation.BorderStroke(1.dp,frame)) {
+                Column(Modifier.fillMaxWidth().padding(18.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.size(76.dp).background(Color(0xFF1B2A40),RoundedCornerShape(26.dp)),contentAlignment=Alignment.Center) {
+                        Text(avatar,color=Blue,fontSize=36.sp,fontWeight=FontWeight.Bold)
+                    }
+                    Text(savedProfile.displayName,color=White,fontSize=22.sp,fontWeight=FontWeight.Bold)
+                    Text(savedProfile.username,color=Muted,fontSize=12.sp)
+                    Text(title,color=Blue,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
+                    if(savedProfile.bio.isNotBlank()) Text(savedProfile.bio,color=Muted,fontSize=12.sp)
+                    Text("Niveau $level  •  ${progression.xp} XP  •  ${progression.coins} pièces",color=White,fontSize=12.sp)
+                    Text("Thème : $themeName  ·  Icône : $iconName",color=Muted,fontSize=10.sp)
+                    Text("Éléments cosmétiques possédés : ${owned.size}",color=Muted,fontSize=10.sp)
+                }
+            }
+        }
+        item {
+            Text("MES STATISTIQUES",color=Muted,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.3.sp)
+            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                Stat("$completedHabits/${habits.size}","Habitudes du jour",Modifier.weight(1f))
+                Stat("$doneTasks/${tasks.size}","Tâches terminées",Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                Stat("${goals.count { it.progress >= it.target }}","Objectifs atteints",Modifier.weight(1f))
+                Stat("$sportMinutes min","Sport enregistré",Modifier.weight(1f))
+            }
+        }
+        item {
+            Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(20.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+                    Text("MODIFIER MON PROFIL",color=White,fontSize=17.sp,fontWeight=FontWeight.Bold)
+                    Text("Les modifications sont enregistrées localement sur cet appareil.",color=Muted,fontSize=11.sp)
+                    OutlinedTextField(displayName,{displayName=it.take(40)},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Nom affiché")},colors=fieldColors())
+                    OutlinedTextField(username,{username=it.filter { c -> c.isLetterOrDigit() || c=='_' }.take(23).let { if(it.isBlank()) "@" else "@$it" }},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Identifiant")},colors=fieldColors())
+                    OutlinedTextField(bio,{bio=it.take(160)},modifier=Modifier.fillMaxWidth(),label={Text("Présentation (160 caractères max)")},minLines=2,maxLines=3,colors=fieldColors())
+                    OutlinedTextField(focus,{focus=it.take(40)},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Domaine prioritaire")},colors=fieldColors())
+                    OutlinedTextField(dailyTarget,{dailyTarget=it.filter(Char::isDigit).take(2)},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Objectif quotidien (1 à 20 actions)")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number),colors=fieldColors())
+                    Button(onClick={
+                        val next=UserProfile(displayName.trim().ifBlank { "Mon profil" },username.trim().ifBlank { "@ascender" },bio.trim(),focus.trim().ifBlank { "Équilibre personnel" },(dailyTarget.toIntOrNull()?:3).coerceIn(1,20))
+                        onSave(next);displayName=next.displayName;username=next.username;bio=next.bio;focus=next.focus;dailyTarget=next.dailyTarget.toString();savedMessage="Profil enregistré."
+                    },modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Blue)) { Text("Enregistrer mon profil") }
+                    if(savedMessage.isNotBlank()) Text(savedMessage,color=Blue,fontSize=12.sp)
+                }
+            }
+        }
+        item { Text("Ton profil est privé et reste stocké sur ton appareil. Aucun compte en ligne n'est créé.",color=Muted,fontSize=10.sp) }
     }
 }
 

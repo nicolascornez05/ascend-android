@@ -11,6 +11,7 @@ data class Goal(val id: Long, val title: String, val target: Int, val progress: 
 data class SportSession(val id: Long, val activity: String, val durationSeconds: Int, val calories: Int, val date: String)
 data class Routine(val id: Long, val title: String, val daysMask: Int = 127, val completedOn: String = "")
 data class Progression(val xp: Int = 0, val coins: Int = 0)
+data class UserProfile(val displayName: String = "Mon profil", val username: String = "@ascender", val bio: String = "", val focus: String = "Équilibre personnel", val dailyTarget: Int = 3)
 data class StoreItem(val id: String, val category: String, val title: String, val description: String, val cost: Int, val symbol: String)
 data class RewardSettings(
     val habitXp: Int = 10, val habitCoins: Int = 2,
@@ -38,6 +39,18 @@ class LocalRepository(context: Context) {
     fun saveRoutines(v: List<Routine>) = write("routines", JSONArray().apply { v.forEach { put(JSONObject().put("id",it.id).put("title",it.title).put("daysMask",it.daysMask).put("completedOn",it.completedOn)) } })
     fun sportSessions() = array("sport_sessions").map { SportSession(it.getLong("id"), it.optString("activity"), it.optInt("durationSeconds"), it.optInt("calories"), it.optString("date")) }
     fun saveSportSessions(v: List<SportSession>) = write("sport_sessions", JSONArray().apply { v.forEach { put(JSONObject().put("id",it.id).put("activity",it.activity).put("durationSeconds",it.durationSeconds).put("calories",it.calories).put("date",it.date)) } })
+
+    fun profile(): UserProfile {
+        val j = try { JSONObject(prefs.getString("user_profile", "{}") ?: "{}") } catch (_: Exception) { JSONObject() }
+        return UserProfile(j.optString("displayName", "Mon profil"), j.optString("username", "@ascender"),
+            j.optString("bio", ""), j.optString("focus", "Équilibre personnel"), j.optInt("dailyTarget", 3).coerceIn(1,20))
+    }
+    fun saveProfile(profile: UserProfile) {
+        prefs.edit().putString("user_profile", JSONObject()
+            .put("displayName", profile.displayName.take(40)).put("username", profile.username.take(24))
+            .put("bio", profile.bio.take(160)).put("focus", profile.focus.take(40))
+            .put("dailyTarget", profile.dailyTarget.coerceIn(1,20)).toString()).apply()
+    }
 
     fun progression() = Progression(prefs.getInt("progress_xp", 0), prefs.getInt("progress_coins", 0))
     fun saveProgression(value: Progression) {

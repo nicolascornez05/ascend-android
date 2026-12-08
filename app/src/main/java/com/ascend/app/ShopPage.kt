@@ -20,18 +20,23 @@ private val ShopBlue = Color(0xFF3987FF)
 private val ShopMuted = Color(0xFF929EAF)
 
 private val shopCatalog = listOf(
-    StoreItem("badge_focus","Badges","Concentration","Badge virtuel pour les périodes de travail régulier.",80,"◆"),
-    StoreItem("badge_streak","Badges","Régularité","Un badge qui représente la constance.",120,"✦"),
-    StoreItem("frame_neon","Cadres","Néon bleu","Cadre lumineux autour du profil.",100,"▣"),
-    StoreItem("frame_minimal","Cadres","Minimal","Cadre discret et épuré.",60,"□"),
-    StoreItem("title_runner","Titres","Athlète constant","Titre affiché sur ton profil.",90,"⚡"),
-    StoreItem("title_builder","Titres","Bâtisseur","Titre virtuel de progression.",90,"▲"),
-    StoreItem("icon_flame","Icônes","Flamme","Icône de profil enflammée.",70,"♨"),
-    StoreItem("icon_star","Icônes","Étoile","Icône de profil étoilée.",70,"★"),
-    StoreItem("theme_ocean","Thèmes","Océan","Variante bleue pour l'apparence du profil.",150,"◈"),
-    StoreItem("theme_violet","Thèmes","Violet","Variante violette pour l'apparence du profil.",150,"◇"),
-    StoreItem("effect_pulse","Effets","Pulse","Effet visuel symbolique sur le profil.",180,"◎"),
-    StoreItem("effect_spark","Effets","Étincelle","Effet décoratif pour le profil.",180,"✧")
+    StoreItem("avatar_lightning","Avatars","Éclair","Avatar affiché sur ta fiche de profil.",60,"ϟ"),
+    StoreItem("avatar_star","Avatars","Étoile","Avatar affiché sur ta fiche de profil.",60,"★"),
+    StoreItem("avatar_leaf","Avatars","Feuille","Avatar affiché sur ta fiche de profil.",60,"❖"),
+    StoreItem("avatar_flame","Avatars","Flamme","Avatar affiché sur ta fiche de profil.",80,"♨"),
+    StoreItem("frame_neon","Cadres","Néon bleu","Contour lumineux appliqué à ta carte de profil.",100,"▣"),
+    StoreItem("frame_gold","Cadres","Or","Contour doré appliqué à ta carte de profil.",140,"◇"),
+    StoreItem("frame_minimal","Cadres","Minimal","Contour discret appliqué à ta carte de profil.",60,"□"),
+    StoreItem("title_runner","Titres","Athlète constant","Titre affiché sous ton nom de profil.",90,"⚡"),
+    StoreItem("title_builder","Titres","Bâtisseur","Titre affiché sous ton nom de profil.",90,"▲"),
+    StoreItem("title_focus","Titres","Esprit concentré","Titre affiché sous ton nom de profil.",90,"◆"),
+    StoreItem("title_creator","Titres","Créateur de progrès","Titre affiché sous ton nom de profil.",120,"✦"),
+    StoreItem("icon_flame","Icônes","Flamme","Style d'icône présenté sur ton profil.",70,"♨"),
+    StoreItem("icon_star","Icônes","Étoile","Style d'icône présenté sur ton profil.",70,"★"),
+    StoreItem("icon_leaf","Icônes","Feuille","Style d'icône présenté sur ton profil.",70,"❖"),
+    StoreItem("theme_ocean","Thèmes","Océan","Thème de profil affiché sur ta fiche personnelle.",150,"◈"),
+    StoreItem("theme_violet","Thèmes","Violet","Thème de profil affiché sur ta fiche personnelle.",150,"◇"),
+    StoreItem("theme_sunset","Thèmes","Crépuscule","Thème de profil affiché sur ta fiche personnelle.",150,"☼")
 )
 
 @Composable
@@ -96,6 +101,14 @@ fun ShopPage(modifier: Modifier, repo: LocalRepository, progression: Progression
                 }
             }
         }
-        item { Text("Les articles sont uniquement cosmétiques. Aucun achat en argent réel, aucun avantage de gameplay et aucune connexion Internet.", color=ShopMuted, fontSize=10.sp) }
+        item {
+            Card(colors=CardDefaults.cardColors(containerColor=ShopPanel),shape=RoundedCornerShape(18.dp)) {
+                Column(Modifier.padding(15.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                    Text("UNE BOUTIQUE QUI SERT À QUELQUE CHOSE",color=Color.White,fontWeight=FontWeight.Bold,fontSize=12.sp)
+                    Text("Chaque achat débloque un élément réellement appliqué à ta fiche Profil : avatar, cadre, titre, icône ou thème. Équipe tes objets depuis la boutique, puis retrouve le résultat dans ton profil.",color=ShopMuted,fontSize=11.sp)
+                    Text("Les achats utilisent uniquement les pièces gagnées dans ASCEND. Aucun paiement réel.",color=ShopBlue,fontSize=10.sp)
+                }
+            }
+        }
     }
 }
