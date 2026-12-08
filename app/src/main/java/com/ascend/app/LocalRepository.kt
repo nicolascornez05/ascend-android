@@ -5,15 +5,15 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
 
-data class Habit(val id: Long, val title: String, val completedOn: String = "", val completionDates: List<String> = emptyList())
-data class TaskItem(val id: Long, val title: String, val done: Boolean = false)
-data class Goal(val id: Long, val title: String, val target: Int, val progress: Int = 0, val dueDate: String = "")
-data class SportSession(val id: Long, val activity: String, val durationSeconds: Int, val calories: Int, val date: String)
-data class Routine(val id: Long, val title: String, val daysMask: Int = 127, val completedOn: String = "")
-data class PlannerEntry(val id: Long, val title: String, val date: String, val time: String, val notes: String = "")
-data class Challenge(val id: Long, val title: String, val target: Int, val progress: Int = 0, val rewardXp: Int = 50, val rewardCoins: Int = 10)
+data class Habit(val id: Long, val title: String, val completedOn: String = "", val completionDates: List<String> = emptyList(), val description:String="", val category:String="Personnel", val frequency:String="Quotidienne", val target:Int=1, val unit:String="fois", val reminder:String="", val difficulty:String="Normale", val notes:String="")
+data class TaskItem(val id: Long, val title: String, val done: Boolean = false, val description:String="", val category:String="Personnel", val priority:String="Normale", val dueDate:String="", val dueTime:String="", val estimatedMinutes:Int=0, val notes:String="")
+data class Goal(val id: Long, val title: String, val target: Int, val progress: Int = 0, val dueDate: String = "", val description:String="", val category:String="Personnel", val unit:String="étapes", val startDate:String="", val motivation:String="")
+data class SportSession(val id: Long, val activity: String, val durationSeconds: Int, val calories: Int, val date: String, val intensity:String="Modérée", val location:String="", val notes:String="", val weightKg:Double=70.0)
+data class Routine(val id: Long, val title: String, val daysMask: Int = 127, val completedOn: String = "", val description:String="", val category:String="Personnel", val time:String="", val durationMinutes:Int=15)
+data class PlannerEntry(val id: Long, val title: String, val date: String, val time: String, val notes: String = "", val category:String="Personnel", val description:String="", val location:String="", val durationMinutes:Int=30, val priority:String="Normale")
+data class Challenge(val id: Long, val title: String, val target: Int, val progress: Int = 0, val rewardXp: Int = 50, val rewardCoins: Int = 10, val description:String="", val category:String="Personnel", val durationDays:Int=7, val unit:String="étapes")
 data class Progression(val xp: Int = 0, val coins: Int = 0)
-data class UserProfile(val displayName: String = "Mon profil", val username: String = "@ascender", val bio: String = "", val focus: String = "Équilibre personnel", val dailyTarget: Int = 3)
+data class UserProfile(val displayName: String = "Mon profil", val username: String = "@ascender", val bio: String = "", val focus: String = "Équilibre personnel", val dailyTarget: Int = 3, val motto:String="", val preferredActivity:String="", val availability:String="", val preferredUnits:String="Métrique", val personalNotes:String="")
 data class StoreItem(val id: String, val category: String, val title: String, val description: String, val cost: Int, val symbol: String)
 data class RewardSettings(
     val habitXp: Int = 10, val habitCoins: Int = 2,
@@ -31,29 +31,29 @@ class LocalRepository(context: Context) {
         (0 until a.length()).mapNotNull { a.optJSONObject(it) }
     } catch (_: Exception) { emptyList() }
     private fun write(key: String, value: JSONArray) { prefs.edit().putString(key, value.toString()).apply() }
-    fun habits() = array("habits").map { h -> val dates = h.optJSONArray("completionDates") ?: JSONArray(); Habit(h.getLong("id"), h.optString("title"), h.optString("completedOn"), (0 until dates.length()).map { dates.optString(it) }.filter { it.isNotBlank() }.distinct()) }
-    fun tasks() = array("tasks").map { TaskItem(it.getLong("id"), it.optString("title"), it.optBoolean("done")) }
-    fun goals() = array("goals").map { Goal(it.getLong("id"), it.optString("title"), it.optInt("target", 1), it.optInt("progress"), it.optString("dueDate")) }
-    fun saveHabits(v: List<Habit>) = write("habits", JSONArray().apply { v.forEach { h -> put(JSONObject().put("id",h.id).put("title",h.title).put("completedOn",h.completedOn).put("completionDates",JSONArray(h.completionDates.distinct()))) } })
-    fun saveTasks(v: List<TaskItem>) = write("tasks", JSONArray().apply { v.forEach { put(JSONObject().put("id",it.id).put("title",it.title).put("done",it.done)) } })
-    fun saveGoals(v: List<Goal>) = write("goals", JSONArray().apply { v.forEach { put(JSONObject().put("id",it.id).put("title",it.title).put("target",it.target).put("progress",it.progress).put("dueDate",it.dueDate)) } })
-    fun routines() = array("routines").map { Routine(it.getLong("id"), it.optString("title"), it.optInt("daysMask", 127).coerceIn(1,127), it.optString("completedOn")) }
-    fun saveRoutines(v: List<Routine>) = write("routines", JSONArray().apply { v.forEach { put(JSONObject().put("id",it.id).put("title",it.title).put("daysMask",it.daysMask).put("completedOn",it.completedOn)) } })
-    fun plannerEntries() = array("planner_entries").map { PlannerEntry(it.getLong("id"),it.optString("title"),it.optString("date"),it.optString("time"),it.optString("notes")) }
-    fun savePlannerEntries(v: List<PlannerEntry>) = write("planner_entries", JSONArray().apply { v.forEach { put(JSONObject().put("id",it.id).put("title",it.title).put("date",it.date).put("time",it.time).put("notes",it.notes)) } })
-    fun sportSessions() = array("sport_sessions").map { SportSession(it.getLong("id"), it.optString("activity"), it.optInt("durationSeconds"), it.optInt("calories"), it.optString("date")) }
-    fun saveSportSessions(v: List<SportSession>) = write("sport_sessions", JSONArray().apply { v.forEach { put(JSONObject().put("id",it.id).put("activity",it.activity).put("durationSeconds",it.durationSeconds).put("calories",it.calories).put("date",it.date)) } })
+    fun habits() = array("habits").map { h -> val d=h.optJSONArray("completionDates")?:JSONArray(); Habit(h.getLong("id"),h.optString("title"),h.optString("completedOn"),(0 until d.length()).map{d.optString(it)}.filter{it.isNotBlank()}.distinct(),h.optString("description"),h.optString("category","Personnel"),h.optString("frequency","Quotidienne"),h.optInt("target",1),h.optString("unit","fois"),h.optString("reminder"),h.optString("difficulty","Normale"),h.optString("notes")) }
+    fun tasks() = array("tasks").map { TaskItem(it.getLong("id"),it.optString("title"),it.optBoolean("done"),it.optString("description"),it.optString("category","Personnel"),it.optString("priority","Normale"),it.optString("dueDate"),it.optString("dueTime"),it.optInt("estimatedMinutes"),it.optString("notes")) }
+    fun goals() = array("goals").map { Goal(it.getLong("id"),it.optString("title"),it.optInt("target",1),it.optInt("progress"),it.optString("dueDate"),it.optString("description"),it.optString("category","Personnel"),it.optString("unit","étapes"),it.optString("startDate"),it.optString("motivation")) }
+    fun saveHabits(v: List<Habit>) = write("habits",JSONArray().apply { v.forEach { h -> put(JSONObject().put("id",h.id).put("title",h.title).put("completedOn",h.completedOn).put("completionDates",JSONArray(h.completionDates.distinct())).put("description",h.description).put("category",h.category).put("frequency",h.frequency).put("target",h.target).put("unit",h.unit).put("reminder",h.reminder).put("difficulty",h.difficulty).put("notes",h.notes)) } })
+    fun saveTasks(v: List<TaskItem>) = write("tasks",JSONArray().apply { v.forEach { put(JSONObject().put("id",it.id).put("title",it.title).put("done",it.done).put("description",it.description).put("category",it.category).put("priority",it.priority).put("dueDate",it.dueDate).put("dueTime",it.dueTime).put("estimatedMinutes",it.estimatedMinutes).put("notes",it.notes)) } })
+    fun saveGoals(v: List<Goal>) = write("goals",JSONArray().apply { v.forEach { put(JSONObject().put("id",it.id).put("title",it.title).put("target",it.target).put("progress",it.progress).put("dueDate",it.dueDate).put("description",it.description).put("category",it.category).put("unit",it.unit).put("startDate",it.startDate).put("motivation",it.motivation)) } })
+    fun routines() = array("routines").map { Routine(it.getLong("id"),it.optString("title"),it.optInt("daysMask",127).coerceIn(1,127),it.optString("completedOn"),it.optString("description"),it.optString("category","Personnel"),it.optString("time"),it.optInt("durationMinutes",15)) }
+    fun saveRoutines(v: List<Routine>) = write("routines",JSONArray().apply { v.forEach { put(JSONObject().put("id",it.id).put("title",it.title).put("daysMask",it.daysMask).put("completedOn",it.completedOn).put("description",it.description).put("category",it.category).put("time",it.time).put("durationMinutes",it.durationMinutes)) } })
+    fun plannerEntries() = array("planner_entries").map { PlannerEntry(it.getLong("id"),it.optString("title"),it.optString("date"),it.optString("time"),it.optString("notes"),it.optString("category","Personnel"),it.optString("description"),it.optString("location"),it.optInt("durationMinutes",30),it.optString("priority","Normale")) }
+    fun savePlannerEntries(v: List<PlannerEntry>) = write("planner_entries",JSONArray().apply { v.forEach { put(JSONObject().put("id",it.id).put("title",it.title).put("date",it.date).put("time",it.time).put("notes",it.notes).put("category",it.category).put("description",it.description).put("location",it.location).put("durationMinutes",it.durationMinutes).put("priority",it.priority)) } })
+    fun sportSessions() = array("sport_sessions").map { SportSession(it.getLong("id"),it.optString("activity"),it.optInt("durationSeconds"),it.optInt("calories"),it.optString("date"),it.optString("intensity","Modérée"),it.optString("location"),it.optString("notes"),it.optDouble("weightKg",70.0)) }
+    fun saveSportSessions(v: List<SportSession>) = write("sport_sessions",JSONArray().apply { v.forEach { put(JSONObject().put("id",it.id).put("activity",it.activity).put("durationSeconds",it.durationSeconds).put("calories",it.calories).put("date",it.date).put("intensity",it.intensity).put("location",it.location).put("notes",it.notes).put("weightKg",it.weightKg)) } })
 
     fun profile(): UserProfile {
         val j = try { JSONObject(prefs.getString("user_profile", "{}") ?: "{}") } catch (_: Exception) { JSONObject() }
         return UserProfile(j.optString("displayName", "Mon profil"), j.optString("username", "@ascender"),
-            j.optString("bio", ""), j.optString("focus", "Équilibre personnel"), j.optInt("dailyTarget", 3).coerceIn(1,20))
+            j.optString("bio",""),j.optString("focus","Équilibre personnel"),j.optInt("dailyTarget",3).coerceIn(1,20),j.optString("motto"),j.optString("preferredActivity"),j.optString("availability"),j.optString("preferredUnits","Métrique"),j.optString("personalNotes"))
     }
     fun saveProfile(profile: UserProfile) {
         prefs.edit().putString("user_profile", JSONObject()
             .put("displayName", profile.displayName.take(40)).put("username", profile.username.take(24))
             .put("bio", profile.bio.take(160)).put("focus", profile.focus.take(40))
-            .put("dailyTarget", profile.dailyTarget.coerceIn(1,20)).toString()).apply()
+            .put("dailyTarget",profile.dailyTarget.coerceIn(1,20)).put("motto",profile.motto.take(100)).put("preferredActivity",profile.preferredActivity.take(60)).put("availability",profile.availability.take(100)).put("preferredUnits",profile.preferredUnits).put("personalNotes",profile.personalNotes.take(500)).toString()).apply()
     }
 
     fun progression() = Progression(prefs.getInt("progress_xp", 0), prefs.getInt("progress_coins", 0))
@@ -135,8 +135,8 @@ class LocalRepository(context: Context) {
         return prefs.edit().putString("shop_equipped", equipped.toString()).commit()
     }
 
-    fun challenges() = array("challenges").map { Challenge(it.getLong("id"),it.optString("title"),it.optInt("target",1).coerceAtLeast(1),it.optInt("progress").coerceAtLeast(0),it.optInt("rewardXp",50).coerceAtLeast(0),it.optInt("rewardCoins",10).coerceAtLeast(0)) }
-    fun saveChallenges(v: List<Challenge>) = write("challenges",JSONArray().apply { v.forEach { put(JSONObject().put("id",it.id).put("title",it.title).put("target",it.target).put("progress",it.progress).put("rewardXp",it.rewardXp).put("rewardCoins",it.rewardCoins)) } })
+    fun challenges() = array("challenges").map { Challenge(it.getLong("id"),it.optString("title"),it.optInt("target",1).coerceAtLeast(1),it.optInt("progress").coerceAtLeast(0),it.optInt("rewardXp",50).coerceAtLeast(0),it.optInt("rewardCoins",10).coerceAtLeast(0),it.optString("description"),it.optString("category","Personnel"),it.optInt("durationDays",7),it.optString("unit","étapes")) }
+    fun saveChallenges(v: List<Challenge>) = write("challenges",JSONArray().apply { v.forEach { put(JSONObject().put("id",it.id).put("title",it.title).put("target",it.target).put("progress",it.progress).put("rewardXp",it.rewardXp).put("rewardCoins",it.rewardCoins).put("description",it.description).put("category",it.category).put("durationDays",it.durationDays).put("unit",it.unit)) } })
     fun themeName() = prefs.getString("theme_name","AMOLED bleu") ?: "AMOLED bleu"
     fun saveThemeName(value:String) { prefs.edit().putString("theme_name",value).apply() }
     fun homeWidgets(): Set<String> = prefs.getStringSet("home_widgets",setOf("summary","habits","tasks","goals","shortcuts"))?.toSet() ?: setOf("summary","habits","tasks","goals","shortcuts")

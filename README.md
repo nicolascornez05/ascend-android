@@ -1,27 +1,19 @@
-# ASCEND
+# ASCEND — V0.14
 
-Application Android locale de discipline personnelle, habitudes, sport et planification.
+## Saisie détaillée
+- Habitudes : description, domaine, fréquence, cible, unité, rappel, difficulté et notes.
+- Tâches : description, catégorie, priorité, échéance, heure limite, durée estimée et notes.
+- Objectifs : domaine, résultat attendu, cible/unité, dates de début et fin, motivation.
+- Routines : moment de la journée, heure, durée, description et jours de répétition.
+- Sport : activité, durée, poids utilisé pour l'estimation, intensité, lieu et journal de séance.
+- Planning : description, catégorie, date/heure, lieu, durée, priorité et préparation.
+- Défis : domaine, règles, cible/unité, durée et récompenses configurables.
+- Profil : identité, bio, priorité, devise personnelle, activité préférée, disponibilités, unités et notes personnelles.
 
-## Version actuelle : V0.13
-- V0.10 — Accueil personnalisable : widgets activables/désactivables, indicateur de progression, résumé quotidien et raccourcis vers les modules
-- V0.11 — Habitudes avancées : historique de validation, série actuelle et suivi sur les sept derniers jours
-- V0.12 — Défis personnels : création de défis, progression par étapes et récompenses XP/pièces attribuées une seule fois
-- V0.13 — Personnalisation : quatre accents visuels, configuration des widgets, export et restauration d'une sauvegarde JSON locale
-- Écran de démarrage animé d'une durée de cinq secondes, avec progression, pulsation et rotation
-- Panneau Beta Profile dans l'administration expérimentale : Explorateur, Débutant, Sportif, Organisé et Testeur complet
-- Statistiques, planning hebdomadaire, routines et profil complet
-- Boutique cosmétique financée uniquement avec les pièces virtuelles gagnées
-- Administration visible uniquement dans la variante expérimentale ; non affichée dans la variante stable
-
-## Confidentialité et fonctionnement
-- Aucune inscription, aucun serveur obligatoire et aucune synchronisation distante
-- Les données sont stockées localement sur l'appareil
-- La sauvegarde est exportée sous forme de texte JSON ; la restauration remplace les données locales et demande un redémarrage de l'application
-- Aucun abonnement, achat intégré ou paiement réel
-
-## Compatibilité
-Android 14 minimum (API 34), Kotlin, Jetpack Compose, JDK 17.
-
-## Builds
-GitHub Actions compile l'APK expérimental debug et vérifie aussi la variante stable release.
-Le panneau Admin est activé uniquement lorsque `BuildConfig.EXPERIMENTAL_BUILD` vaut `true`.
+## Données et compatibilité
+- Les nouveaux champs sont facultatifs et les anciennes données sont chargées avec des valeurs par défaut.
+- Données conservées localement, sans compte ni serveur.
+- Les données déjà présentes ne sont pas supprimées par la mise à jour.
+- Android 14 minimum, Kotlin et Jetpack Compose.
+- Aucun abonnement, achat intégré ou paiement réel.
+- Le panneau Admin reste réservé à la version expérimentale.

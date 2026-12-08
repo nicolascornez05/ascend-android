@@ -280,6 +280,9 @@ private fun HabitsPage(modifier: Modifier, list: MutableList<Habit>, repo: Local
                         })
                         Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)) {
                             Text(h.title,color=White)
+                            if(h.description.isNotBlank()) Text(h.description,color=Muted,fontSize=10.sp)
+                            Text("${h.category} · ${h.frequency} · ${h.target} ${h.unit} · ${h.difficulty}",color=Blue,fontSize=10.sp)
+                            if(h.reminder.isNotBlank()) Text("Rappel : ${h.reminder}",color=Muted,fontSize=10.sp)
                             val recent=(0..6).map { java.time.LocalDate.now().minusDays(it.toLong()).toString() }
                             Text("Série : ${habitStreak(h)} j  ·  7 derniers jours : ${h.completionDates.count { it in recent }}/7",color=Muted,fontSize=10.sp)
                         }
@@ -289,7 +292,7 @@ private fun HabitsPage(modifier: Modifier, list: MutableList<Habit>, repo: Local
             }
         }
     }
-    if(add) AddDialog("Nouvelle habitude","Ex. Marcher 20 minutes",{add=false}) { list.add(Habit(repo.nextId(),it));repo.saveHabits(list.toList());add=false }
+    if(add) HabitDetailsDialog(onDismiss={add=false}) { title,description,category,frequency,target,unit,reminder,difficulty,notes -> list.add(Habit(repo.nextId(),title,description=description,category=category,frequency=frequency,target=target,unit=unit,reminder=reminder,difficulty=difficulty,notes=notes));repo.saveHabits(list.toList());add=false }
 }
 
 @Composable
@@ -307,14 +310,14 @@ private fun TasksPage(modifier: Modifier, list: MutableList<TaskItem>, repo: Loc
                             repo.saveTasks(list.toList())
                             if(checked) grant("task:${t.id}", rewards.taskXp, rewards.taskCoins)
                         })
-                        Text(t.title,color=if(t.done) Muted else White,modifier=Modifier.weight(1f))
+                        Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)) { Text(t.title,color=if(t.done) Muted else White);Text("${t.category} · Priorité ${t.priority}" + if(t.dueDate.isNotBlank()) " · ${t.dueDate}" else "",color=Blue,fontSize=10.sp);if(t.description.isNotBlank()) Text(t.description,color=Muted,fontSize=10.sp);if(t.estimatedMinutes>0) Text("Durée estimée : ${t.estimatedMinutes} min",color=Muted,fontSize=10.sp) }
                         IconButton(onClick={list.removeAll{it.id==t.id};repo.saveTasks(list.toList())}) { Icon(Icons.Filled.DeleteOutline,"Supprimer",tint=Muted) }
                     }
                 }
             }
         }
     }
-    if(add) AddDialog("Nouvelle tâche","Ex. Préparer mes affaires de sport",{add=false}) { list.add(TaskItem(repo.nextId(),it));repo.saveTasks(list.toList());add=false }
+    if(add) TaskDetailsDialog(onDismiss={add=false}) { title,description,category,priority,date,time,minutes,notes -> list.add(TaskItem(repo.nextId(),title,description=description,category=category,priority=priority,dueDate=date,dueTime=time,estimatedMinutes=minutes,notes=notes));repo.saveTasks(list.toList());add=false }
 }
 
 @Composable
@@ -328,25 +331,27 @@ private fun GoalsPage(modifier: Modifier, list: MutableList<Goal>, repo: LocalRe
                 Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(20.dp)) {
                     Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
                         Row(verticalAlignment=Alignment.CenterVertically) {
-                            Text(g.title,color=White,fontWeight=FontWeight.SemiBold,modifier=Modifier.weight(1f))
+                            Column(Modifier.weight(1f)) { Text(g.title,color=White,fontWeight=FontWeight.SemiBold);Text("${g.category} · ${g.target} ${g.unit}",color=Blue,fontSize=10.sp) }
                             IconButton(onClick={list.removeAll{it.id==g.id};repo.saveGoals(list.toList())}) { Icon(Icons.Filled.DeleteOutline,"Supprimer",tint=Muted) }
                         }
                         LinearProgressIndicator(progress={(g.progress.toFloat()/g.target.coerceAtLeast(1)).coerceIn(0f,1f)},modifier=Modifier.fillMaxWidth(),color=Blue,trackColor=Line)
                         Row(verticalAlignment=Alignment.CenterVertically) {
-                            Text(g.progress.toString()+" / "+g.target+" étapes",color=Muted,fontSize=12.sp,modifier=Modifier.weight(1f))
+                            Text(g.progress.toString()+" / "+g.target+" "+g.unit,color=Muted,fontSize=12.sp,modifier=Modifier.weight(1f))
                             TextButton(enabled=g.progress<g.target,onClick={
                                 val i=list.indexOfFirst{it.id==g.id};if(i>=0)list[i]=g.copy(progress=g.progress+1)
                                 repo.saveGoals(list.toList())
                                 grant("goal:${g.id}:${g.progress+1}", rewards.goalXp, rewards.goalCoins)
                             }) { Text("+1 étape",color=Blue) }
                         }
+                        if(g.description.isNotBlank()) Text(g.description,color=Muted,fontSize=11.sp)
+                        if(g.motivation.isNotBlank()) Text("Motivation : "+g.motivation,color=Muted,fontSize=10.sp)
                         if(g.dueDate.isNotBlank()) Text("Échéance : "+g.dueDate,color=Muted,fontSize=11.sp)
                     }
                 }
             }
         }
     }
-    if(add) GoalDialog({add=false}) { title,target,due -> list.add(Goal(repo.nextId(),title,target,0,due));repo.saveGoals(list.toList());add=false }
+    if(add) GoalDetailsDialog({add=false}) { title,description,category,target,unit,start,due,motivation -> list.add(Goal(repo.nextId(),title,target,0,due,description,category,unit,start,motivation));repo.saveGoals(list.toList());add=false }
 }
 
 
@@ -406,7 +411,8 @@ private fun RoutinePage(
                             )
                             Column(Modifier.weight(1f)) {
                                 Text(routine.title,color=if(routine.completedOn==repo.today()) Muted else White,fontWeight=FontWeight.SemiBold)
-                                Text("Répétition hebdomadaire",color=Muted,fontSize=10.sp)
+                                Text("${routine.category} · ${routine.time.ifBlank { "Horaire libre" }} · ${routine.durationMinutes} min",color=Blue,fontSize=10.sp)
+                                if(routine.description.isNotBlank()) Text(routine.description,color=Muted,fontSize=10.sp)
                             }
                             IconButton(onClick={routines.removeAll{it.id==routine.id};repo.saveRoutines(routines.toList())}) {
                                 Icon(Icons.Filled.DeleteOutline,"Supprimer la routine",tint=Muted)
@@ -418,14 +424,7 @@ private fun RoutinePage(
         }
         Text("Récompense : 8 XP et 2 pièces par routine validée chaque jour.",color=Muted,fontSize=10.sp)
     }
-    if(add) RoutineDialog(
-        onDismiss={add=false},
-        onSave={title,mask ->
-            routines.add(Routine(repo.nextId(),title,mask))
-            repo.saveRoutines(routines.toList())
-            add=false
-        }
-    )
+    if(add) RoutineDetailsDialog(onDismiss={add=false},onSave={title,mask,description,category,time,duration -> routines.add(Routine(repo.nextId(),title,mask,description=description,category=category,time=time,durationMinutes=duration));repo.saveRoutines(routines.toList());add=false})
 }
 
 @Composable
@@ -519,6 +518,9 @@ private fun SportPage(modifier: Modifier, sessions: MutableList<SportSession>, r
     var selected by remember { mutableStateOf(presets.first()) }
     var menu by remember { mutableStateOf(false) }
     var weightText by remember { mutableStateOf("70") }
+    var intensity by remember { mutableStateOf("Modérée") }
+    var location by remember { mutableStateOf("") }
+    var sessionNotes by remember { mutableStateOf("") }
     var running by remember { mutableStateOf(false) }
     var elapsed by remember { mutableIntStateOf(0) }
 
@@ -559,6 +561,10 @@ private fun SportPage(modifier: Modifier, sessions: MutableList<SportSession>, r
                         keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal),colors=fieldColors()
                     )
                     Text(formatDuration(elapsed),color=White,fontSize=42.sp,fontWeight=FontWeight.Bold)
+                    Text("Intensité de la séance",color=Muted,fontSize=11.sp)
+                    Row(horizontalArrangement=Arrangement.spacedBy(5.dp)) { listOf("Légère","Modérée","Élevée").forEach { level -> FilterChip(selected=intensity==level,onClick={intensity=level},label={Text(level,fontSize=10.sp)}) } }
+                    OutlinedTextField(location,{location=it.take(80)},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Lieu (facultatif)")},colors=fieldColors())
+                    OutlinedTextField(sessionNotes,{sessionNotes=it.take(300)},modifier=Modifier.fillMaxWidth(),minLines=2,maxLines=3,label={Text("Notes : sensations, séries, distance…")},colors=fieldColors())
                     Text("Environ $estimatedCalories kcal",color=Muted,fontSize=13.sp)
                     Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
                         Button(onClick={running=!running},modifier=Modifier.weight(1f),colors=ButtonDefaults.buttonColors(containerColor=Blue)) {
@@ -570,12 +576,12 @@ private fun SportPage(modifier: Modifier, sessions: MutableList<SportSession>, r
                     Button(onClick={
                         running=false
                         if(elapsed>0) {
-                            sessions.add(0,SportSession(repo.nextId(),selected.name,elapsed,estimatedCalories,repo.today()))
+                            sessions.add(0,SportSession(repo.nextId(),selected.name,elapsed,estimatedCalories,repo.today(),intensity,location.trim(),sessionNotes.trim(),weight))
                             repo.saveSportSessions(sessions.toList())
                             val minutes = (elapsed / 60).coerceAtLeast(1)
                             grant("sport:${sessions.first().id}", minutes * rewards.sportXpPerMinute, (minutes / 10) * rewards.sportCoinsPerTenMinutes)
                         }
-                        elapsed=0
+                        elapsed=0;sessionNotes="";location="";intensity="Modérée"
                     },modifier=Modifier.fillMaxWidth(),enabled=elapsed>0,colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF1D314E),contentColor=White)) {
                         Icon(Icons.Filled.Check,null); Spacer(Modifier.width(6.dp)); Text("Terminer et enregistrer")
                     }
@@ -592,7 +598,9 @@ private fun SportPage(modifier: Modifier, sessions: MutableList<SportSession>, r
                     Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)) {
                         Text(s.activity,color=White,fontWeight=FontWeight.SemiBold)
                         Text(s.date+" · "+formatDuration(s.durationSeconds),color=Muted,fontSize=11.sp)
-                        Text("~"+s.calories+" kcal",color=Blue,fontSize=11.sp)
+                        Text("~"+s.calories+" kcal · ${s.intensity}",color=Blue,fontSize=11.sp)
+                        if(s.location.isNotBlank()) Text("Lieu : ${s.location}",color=Muted,fontSize=10.sp)
+                        if(s.notes.isNotBlank()) Text(s.notes,color=Muted,fontSize=10.sp)
                     }
                     IconButton(onClick={sessions.removeAll{it.id==s.id};repo.saveSportSessions(sessions.toList())}) {
                         Icon(Icons.Filled.DeleteOutline,"Supprimer la séance",tint=Muted)
@@ -654,6 +662,11 @@ private fun ProfilePage(
     var bio by remember(savedProfile) { mutableStateOf(savedProfile.bio) }
     var focus by remember(savedProfile) { mutableStateOf(savedProfile.focus) }
     var dailyTarget by remember(savedProfile) { mutableStateOf(savedProfile.dailyTarget.toString()) }
+    var motto by remember(savedProfile) { mutableStateOf(savedProfile.motto) }
+    var preferredActivity by remember(savedProfile) { mutableStateOf(savedProfile.preferredActivity) }
+    var availability by remember(savedProfile) { mutableStateOf(savedProfile.availability) }
+    var preferredUnits by remember(savedProfile) { mutableStateOf(savedProfile.preferredUnits) }
+    var personalNotes by remember(savedProfile) { mutableStateOf(savedProfile.personalNotes) }
     var savedMessage by remember { mutableStateOf("") }
     val equipped = repo.equippedItems()
     val owned = repo.ownedItems()
@@ -689,6 +702,9 @@ private fun ProfilePage(
                     }
                     Text(savedProfile.displayName,color=White,fontSize=22.sp,fontWeight=FontWeight.Bold)
                     Text(savedProfile.username,color=Muted,fontSize=12.sp)
+                    if(savedProfile.motto.isNotBlank()) Text("« ${savedProfile.motto} »",color=Blue,fontSize=12.sp)
+                    Text("Priorité : ${savedProfile.focus}",color=Muted,fontSize=11.sp)
+                    Text("Activité : ${savedProfile.preferredActivity.ifBlank { "À définir" }} · Unités : ${savedProfile.preferredUnits}",color=Muted,fontSize=10.sp)
                     Text(title,color=Blue,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
                     if(savedProfile.bio.isNotBlank()) Text(savedProfile.bio,color=Muted,fontSize=12.sp)
                     Text("Niveau $level  •  ${progression.xp} XP  •  ${progression.coins} pièces",color=White,fontSize=12.sp)
@@ -719,9 +735,15 @@ private fun ProfilePage(
                     OutlinedTextField(bio,{bio=it.take(160)},modifier=Modifier.fillMaxWidth(),label={Text("Présentation (160 caractères max)")},minLines=2,maxLines=3,colors=fieldColors())
                     OutlinedTextField(focus,{focus=it.take(40)},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Domaine prioritaire")},colors=fieldColors())
                     OutlinedTextField(dailyTarget,{dailyTarget=it.filter(Char::isDigit).take(2)},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Objectif quotidien (1 à 20 actions)")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number),colors=fieldColors())
+                    OutlinedTextField(motto,{motto=it.take(100)},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Devise personnelle")},colors=fieldColors())
+                    OutlinedTextField(preferredActivity,{preferredActivity=it.take(60)},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Activité préférée")},colors=fieldColors())
+                    OutlinedTextField(availability,{availability=it.take(100)},modifier=Modifier.fillMaxWidth(),label={Text("Disponibilités habituelles")},colors=fieldColors())
+                    Text("Unités de mesure",color=Muted,fontSize=11.sp)
+                    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) { listOf("Métrique","Impérial").forEach { unit -> FilterChip(selected=preferredUnits==unit,onClick={preferredUnits=unit},label={Text(unit)}) } }
+                    OutlinedTextField(personalNotes,{personalNotes=it.take(500)},modifier=Modifier.fillMaxWidth(),minLines=3,maxLines=5,label={Text("Notes personnelles et préférences")},colors=fieldColors())
                     Button(onClick={
-                        val next=UserProfile(displayName.trim().ifBlank { "Mon profil" },username.trim().ifBlank { "@ascender" },bio.trim(),focus.trim().ifBlank { "Équilibre personnel" },(dailyTarget.toIntOrNull()?:3).coerceIn(1,20))
-                        onSave(next);displayName=next.displayName;username=next.username;bio=next.bio;focus=next.focus;dailyTarget=next.dailyTarget.toString();savedMessage="Profil enregistré."
+                        val next=UserProfile(displayName.trim().ifBlank { "Mon profil" },username.trim().ifBlank { "@ascender" },bio.trim(),focus.trim().ifBlank { "Équilibre personnel" },(dailyTarget.toIntOrNull()?:3).coerceIn(1,20),motto.trim(),preferredActivity.trim(),availability.trim(),preferredUnits,personalNotes.trim())
+                        onSave(next);displayName=next.displayName;username=next.username;bio=next.bio;focus=next.focus;dailyTarget=next.dailyTarget.toString();savedMessage="Profil complet enregistré."
                     },modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Blue)) { Text("Enregistrer mon profil") }
                     if(savedMessage.isNotBlank()) Text(savedMessage,color=Blue,fontSize=12.sp)
                 }

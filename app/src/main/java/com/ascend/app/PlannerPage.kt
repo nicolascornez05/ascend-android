@@ -2,6 +2,8 @@ package com.ascend.app
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -131,6 +133,9 @@ fun PlannerPage(modifier: Modifier, entries: MutableList<PlannerEntry>, repo: Lo
                         Spacer(Modifier.width(13.dp))
                         Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)) {
                             Text(entry.title,color=PlannerWhite,fontSize=14.sp,fontWeight=FontWeight.SemiBold)
+                            Text("${entry.category} · ${entry.durationMinutes} min · Priorité ${entry.priority}",color=PlannerBlue,fontSize=10.sp)
+                            if(entry.description.isNotBlank()) Text(entry.description,color=PlannerMuted,fontSize=11.sp)
+                            if(entry.location.isNotBlank()) Text("Lieu : ${entry.location}",color=PlannerMuted,fontSize=10.sp)
                             if(entry.notes.isNotBlank()) Text(entry.notes,color=PlannerMuted,fontSize=11.sp)
                         }
                         IconButton(onClick={entries.removeAll { it.id==entry.id };repo.savePlannerEntries(entries.toList())}) {
@@ -142,8 +147,8 @@ fun PlannerPage(modifier: Modifier, entries: MutableList<PlannerEntry>, repo: Lo
         }
         item { Text("Tes événements sont enregistrés uniquement sur cet appareil.",color=PlannerMuted,fontSize=10.sp) }
     }
-    if(showAdd) PlannerEntryDialog(selectedDate,{showAdd=false}) { title,date,time,notes ->
-        entries.add(PlannerEntry(repo.nextId(),title,date,time,notes))
+    if(showAdd) PlannerEntryDialog(selectedDate,{showAdd=false}) { title,date,time,notes,category,description,location,duration,priority ->
+        entries.add(PlannerEntry(repo.nextId(),title,date,time,notes,category,description,location,duration,priority))
         repo.savePlannerEntries(entries.toList())
         selectedDate=LocalDate.parse(date)
         showAdd=false
@@ -151,26 +156,24 @@ fun PlannerPage(modifier: Modifier, entries: MutableList<PlannerEntry>, repo: Lo
 }
 
 @Composable
-private fun PlannerEntryDialog(date: LocalDate,onDismiss:()->Unit,onSave:(String,String,String,String)->Unit) {
-    var title by remember { mutableStateOf("") }
-    var dateText by remember(date) { mutableStateOf(date.toString()) }
-    var timeText by remember { mutableStateOf("09:00") }
-    var notes by remember { mutableStateOf("") }
-    val valid = title.isNotBlank() && runCatching { LocalDate.parse(dateText); LocalTime.parse(timeText) }.isSuccess
-    AlertDialog(
-        onDismissRequest=onDismiss,
-        containerColor=PlannerPanel,
-        title={Text("Nouvel événement",color=PlannerWhite,fontWeight=FontWeight.Bold)},
-        text={
-            Column(verticalArrangement=Arrangement.spacedBy(9.dp)) {
-                OutlinedTextField(title,{title=it.take(60)},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Titre")},colors=plannerFieldColors())
-                OutlinedTextField(dateText,{dateText=it.take(10)},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Date (AAAA-MM-JJ)")},colors=plannerFieldColors())
-                OutlinedTextField(timeText,{timeText=it.take(5)},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Heure (HH:MM)")},colors=plannerFieldColors())
-                OutlinedTextField(notes,{notes=it.take(180)},modifier=Modifier.fillMaxWidth(),minLines=2,maxLines=3,label={Text("Notes (facultatif)")},colors=plannerFieldColors())
-                Text("Format : AAAA-MM-JJ · HH:MM",color=PlannerMuted,fontSize=10.sp)
-            }
-        },
-        confirmButton={TextButton(enabled=valid,onClick={onSave(title.trim(),dateText,timeText,notes.trim())}){Text("Enregistrer",color=PlannerBlue)}},
+private fun PlannerEntryDialog(date:LocalDate,onDismiss:()->Unit,onSave:(String,String,String,String,String,String,String,Int,String)->Unit) {
+    var title by remember { mutableStateOf("") };var dateText by remember(date) { mutableStateOf(date.toString()) };var timeText by remember { mutableStateOf("09:00") };var notes by remember { mutableStateOf("") };var category by remember { mutableStateOf("Personnel") };var description by remember { mutableStateOf("") };var location by remember { mutableStateOf("") };var duration by remember { mutableStateOf("30") };var priority by remember { mutableStateOf("Normale") }
+    val valid=title.isNotBlank() && runCatching { LocalDate.parse(dateText);LocalTime.parse(timeText) }.isSuccess && (duration.toIntOrNull()?:0)>0
+    AlertDialog(onDismissRequest=onDismiss,containerColor=PlannerPanel,title={Text("Nouvel événement détaillé",color=PlannerWhite,fontWeight=FontWeight.Bold)},
+        text={Column(Modifier.heightIn(max=500.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(9.dp)) {
+            OutlinedTextField(title,{title=it.take(60)},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Titre *")},colors=plannerFieldColors())
+            OutlinedTextField(description,{description=it.take(250)},modifier=Modifier.fillMaxWidth(),minLines=2,label={Text("Description et objectif")},colors=plannerFieldColors())
+            OutlinedTextField(dateText,{dateText=it.take(10)},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Date (AAAA-MM-JJ)")},colors=plannerFieldColors())
+            OutlinedTextField(timeText,{timeText=it.take(5)},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Heure (HH:MM)")},colors=plannerFieldColors())
+            OutlinedTextField(location,{location=it.take(100)},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Lieu ou adresse")},colors=plannerFieldColors())
+            OutlinedTextField(duration,{duration=it.filter(Char::isDigit).take(4)},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Durée (minutes)")},colors=plannerFieldColors())
+            Text("Catégorie",color=PlannerMuted,fontSize=11.sp)
+            Row(horizontalArrangement=Arrangement.spacedBy(5.dp)) { listOf("Personnel","Sport","Travail","Santé","Rendez-vous","Famille").forEach { v -> FilterChip(selected=category==v,onClick={category=v},label={Text(v,fontSize=9.sp)}) } }
+            Text("Priorité",color=PlannerMuted,fontSize=11.sp)
+            Row(horizontalArrangement=Arrangement.spacedBy(5.dp)) { listOf("Basse","Normale","Haute").forEach { v -> FilterChip(selected=priority==v,onClick={priority=v},label={Text(v,fontSize=10.sp)}) } }
+            OutlinedTextField(notes,{notes=it.take(400)},modifier=Modifier.fillMaxWidth(),minLines=2,label={Text("Notes et préparation")},colors=plannerFieldColors())
+        }},
+        confirmButton={TextButton(enabled=valid,onClick={onSave(title.trim(),dateText,timeText,notes.trim(),category,description.trim(),location.trim(),(duration.toIntOrNull()?:30).coerceIn(1,9999),priority)}){Text("Enregistrer",color=PlannerBlue)}},
         dismissButton={TextButton(onClick=onDismiss){Text("Annuler",color=PlannerMuted)}}
     )
 }
