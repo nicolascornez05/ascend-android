@@ -128,7 +128,7 @@ private fun AscendApp(repo: LocalRepository) {
                         }
                         HorizontalDivider(color=Line)
                         Row(Modifier.fillMaxWidth().padding(horizontal=7.dp,vertical=3.dp),verticalAlignment=Alignment.CenterVertically) {
-                            Icon(Icons.Filled.ShieldMoon,null,tint=Blue,modifier=Modifier.size(16.dp))
+                            Icon(Icons.Filled.Security,null,tint=Blue,modifier=Modifier.size(16.dp))
                             Spacer(Modifier.width(8.dp))
                             Text("100 % local · hors ligne",color=Muted,fontSize=10.sp,modifier=Modifier.weight(1f))
                             Text(if(BuildConfig.EXPERIMENTAL_BUILD) "BETA 0.8" else "0.8 STABLE",color=Blue,fontSize=9.sp,fontWeight=FontWeight.Bold)

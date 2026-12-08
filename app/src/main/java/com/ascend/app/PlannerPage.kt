@@ -167,7 +167,7 @@ private fun PlannerEntryDialog(date: LocalDate,onDismiss:()->Unit,onSave:(String
                 OutlinedTextField(dateText,{dateText=it.take(10)},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Date (AAAA-MM-JJ)")},colors=plannerFieldColors())
                 OutlinedTextField(timeText,{timeText=it.take(5)},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Heure (HH:MM)")},colors=plannerFieldColors())
                 OutlinedTextField(notes,{notes=it.take(180)},modifier=Modifier.fillMaxWidth(),minLines=2,maxLines=3,label={Text("Notes (facultatif)")},colors=plannerFieldColors())
-                Text("Exemple : 2026-12-08 et 14:30",color=PlannerMuted,fontSize=10.sp)
+                Text("Format : AAAA-MM-JJ · HH:MM",color=PlannerMuted,fontSize=10.sp)
             }
         },
         confirmButton={TextButton(enabled=valid,onClick={onSave(title.trim(),dateText,timeText,notes.trim())}){Text("Enregistrer",color=PlannerBlue)}},
