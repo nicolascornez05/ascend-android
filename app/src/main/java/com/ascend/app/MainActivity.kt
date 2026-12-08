@@ -14,6 +14,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -27,7 +29,8 @@ import java.util.Locale
 
 private val Night = Color(0xFF05070C)
 private val Panel = Color(0xFF111722)
-private val Blue = Color(0xFF3987FF)
+private object AscendAccent { var color by mutableStateOf(Color(0xFF3987FF)) }
+private val Blue: Color get() = AscendAccent.color
 private val Muted = Color(0xFF929EAF)
 private val White = Color(0xFFF4F7FC)
 private val Line = Color(0xFF263244)
@@ -39,13 +42,33 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AscendApp(repo: LocalRepository) {
+    var loading by remember { mutableStateOf(true) }
+    var loadProgress by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(Unit) {
+        repeat(100) { index -> delay(50); loadProgress = (index + 1) / 100f }
+        loading = false
+    }
+    if (loading) AscendLoadingScreen(loadProgress) else AscendAppContent(repo)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AscendAppContent(repo: LocalRepository) {
     var tab by remember { mutableIntStateOf(0) }
     var progression by remember { mutableStateOf(repo.progression()) }
     var rewards by remember { mutableStateOf(repo.rewards()) }
     var profile by remember { mutableStateOf(repo.profile()) }
+    var homeWidgets by remember { mutableStateOf(repo.homeWidgets()) }
+    SideEffect {
+        AscendAccent.color = when(repo.themeName()) {
+            "Océan" -> Color(0xFF20B8C5)
+            "Violet" -> Color(0xFF9A75FF)
+            "Ambre" -> Color(0xFFFFB547)
+            else -> Color(0xFF3987FF)
+        }
+    }
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     fun grant(key: String, xp: Int, coins: Int) {
@@ -57,6 +80,7 @@ private fun AscendApp(repo: LocalRepository) {
     val sessions = remember { mutableStateListOf<SportSession>().apply { addAll(repo.sportSessions()) } }
     val routines = remember { mutableStateListOf<Routine>().apply { addAll(repo.routines()) } }
     val plannerEntries = remember { mutableStateListOf<PlannerEntry>().apply { addAll(repo.plannerEntries()) } }
+    val challengeItems = remember { mutableStateListOf<Challenge>().apply { addAll(repo.challenges()) } }
 
     val menuItems = buildList {
         add(0 to ("Accueil" to Icons.Filled.Home))
@@ -68,8 +92,10 @@ private fun AscendApp(repo: LocalRepository) {
         add(6 to ("Planning" to Icons.Filled.CalendarMonth))
         add(7 to ("Profil" to Icons.Filled.AccountCircle))
         add(8 to ("Statistiques" to Icons.Filled.Insights))
-        if (BuildConfig.EXPERIMENTAL_BUILD) add(9 to ("Administration" to Icons.Filled.Settings))
-        add((if (BuildConfig.EXPERIMENTAL_BUILD) 10 else 9) to ("Boutique" to Icons.Filled.ShoppingCart))
+        add(9 to ("Défis" to Icons.Filled.EmojiEvents))
+        add(10 to ("Paramètres" to Icons.Filled.Tune))
+        if (BuildConfig.EXPERIMENTAL_BUILD) add(11 to ("Administration" to Icons.Filled.Settings))
+        add((if (BuildConfig.EXPERIMENTAL_BUILD) 12 else 11) to ("Boutique" to Icons.Filled.ShoppingCart))
     }
     val currentTitle = menuItems.firstOrNull { it.first == tab }?.second?.first ?: "ASCEND"
 
@@ -132,7 +158,7 @@ private fun AscendApp(repo: LocalRepository) {
                             Icon(Icons.Filled.Security,null,tint=Blue,modifier=Modifier.size(16.dp))
                             Spacer(Modifier.width(8.dp))
                             Text("100 % local · hors ligne",color=Muted,fontSize=10.sp,modifier=Modifier.weight(1f))
-                            Text(if(BuildConfig.EXPERIMENTAL_BUILD) "BETA 0.9" else "0.9 STABLE",color=Blue,fontSize=9.sp,fontWeight=FontWeight.Bold)
+                            Text(if(BuildConfig.EXPERIMENTAL_BUILD) "BETA 0.13" else "0.13 STABLE",color=Blue,fontSize=9.sp,fontWeight=FontWeight.Bold)
                         }
                     }
                 }
@@ -162,7 +188,7 @@ private fun AscendApp(repo: LocalRepository) {
                 }
             ) { pad ->
                 when(tab) {
-                    0 -> Home(Modifier.padding(pad), habits, tasks, goals, sessions, repo, progression)
+                    0 -> Home(Modifier.padding(pad), habits, tasks, goals, sessions, repo, progression, homeWidgets) { tab = it }
                     1 -> SportPage(Modifier.padding(pad), sessions, repo, rewards, ::grant)
                     2 -> HabitsPage(Modifier.padding(pad), habits, repo, rewards, ::grant)
                     3 -> TasksPage(Modifier.padding(pad), tasks, repo, rewards, ::grant)
@@ -171,9 +197,11 @@ private fun AscendApp(repo: LocalRepository) {
                     6 -> PlannerPage(Modifier.padding(pad), plannerEntries, repo)
                     7 -> ProfilePage(Modifier.padding(pad), profile, { profile = it; repo.saveProfile(it) }, progression, habits, tasks, goals, sessions, repo)
                     8 -> StatsPage(Modifier.padding(pad), habits, tasks, goals, sessions, routines, plannerEntries, progression, profile.dailyTarget)
-                    else -> if (BuildConfig.EXPERIMENTAL_BUILD && tab == 9) {
-                        AdminPage(Modifier.padding(pad), habits, tasks, goals, sessions, routines, plannerEntries, repo, progression, rewards,
-                            { progression = repo.progression() }, { rewards = it; repo.saveRewards(it) })
+                    9 -> ChallengesPage(Modifier.padding(pad), challengeItems, repo) { key, xp, coins -> grant(key, xp, coins); progression = repo.progression() }
+                    10 -> SettingsPage(Modifier.padding(pad), repo, { AscendAccent.color = it }, { homeWidgets = it })
+                    else -> if (BuildConfig.EXPERIMENTAL_BUILD && tab == 11) {
+                        AdminPage(Modifier.padding(pad), habits, tasks, goals, sessions, routines, plannerEntries, challengeItems, repo, progression, rewards, profile,
+                            { profile = it; repo.saveProfile(it) }, { progression = repo.progression() }, { rewards = it; repo.saveRewards(it) })
                     } else {
                         ShopPage(Modifier.padding(pad), repo, progression, { progression = repo.progression() })
                     }
@@ -184,7 +212,7 @@ private fun AscendApp(repo: LocalRepository) {
 }
 
 @Composable
-private fun Home(modifier: Modifier, habits: List<Habit>, tasks: List<TaskItem>, goals: List<Goal>, sessions: List<SportSession>, repo: LocalRepository, progression: Progression) {
+private fun Home(modifier: Modifier, habits: List<Habit>, tasks: List<TaskItem>, goals: List<Goal>, sessions: List<SportSession>, repo: LocalRepository, progression: Progression, widgets: Set<String>, navigate: (Int)->Unit) {
     val done = habits.count { it.completedOn == repo.today() }
     val pending = tasks.count { !it.done }
     LazyColumn(modifier.fillMaxSize().background(Night), contentPadding=PaddingValues(20.dp), verticalArrangement=Arrangement.spacedBy(16.dp)) {
@@ -193,8 +221,8 @@ private fun Home(modifier: Modifier, habits: List<Habit>, tasks: List<TaskItem>,
             Text("Construis ta constance.",color=White,fontSize=25.sp,fontWeight=FontWeight.Bold)
             Text("Chaque effort compte.",color=Muted)
         }
-        item { ProgressionCard(progression, disciplineIndex(habits,tasks,goals,sessions,repo.today())) }
-        item {
+        if("summary" in widgets) item { ProgressionCard(progression, disciplineIndex(habits,tasks,goals,sessions,repo.today())) }
+        if("habits" in widgets) item {
             Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(24.dp)) {
                 Column(Modifier.padding(20.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
                     Text("TON JOUR",color=Muted,fontSize=11.sp,fontWeight=FontWeight.Bold)
@@ -205,18 +233,28 @@ private fun Home(modifier: Modifier, habits: List<Habit>, tasks: List<TaskItem>,
                 }
             }
         }
-        item { Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+        if("tasks" in widgets) item { Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
             Stat("$done/"+habits.size,"Habitudes",Modifier.weight(1f))
             Stat("$pending","Tâches restantes",Modifier.weight(1f))
         } }
-        item { Text("Objectifs en cours",color=White,fontSize=18.sp,fontWeight=FontWeight.Bold) }
-        if(goals.isEmpty()) item { Empty("Aucun objectif","Ajoute ton premier objectif dans l'onglet Objectifs.") }
-        items(goals.take(3),key={it.id}) { g ->
+        if("goals" in widgets) item { Text("Objectifs en cours",color=White,fontSize=18.sp,fontWeight=FontWeight.Bold) }
+        if("goals" in widgets && goals.isEmpty()) item { Empty("Aucun objectif","Ajoute ton premier objectif dans l'onglet Objectifs.") }
+        if("goals" in widgets) items(goals.take(3),key={it.id}) { g ->
             Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp)) {
                 Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
                     Text(g.title,color=White,fontWeight=FontWeight.SemiBold)
                     LinearProgressIndicator(progress={(g.progress.toFloat()/g.target.coerceAtLeast(1)).coerceIn(0f,1f)},modifier=Modifier.fillMaxWidth(),color=Blue,trackColor=Line)
                     Text(g.progress.toString()+" / "+g.target,color=Muted,fontSize=11.sp)
+                }
+            }
+        }
+        if("shortcuts" in widgets) item {
+            Text("ACCÈS RAPIDE",color=Muted,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.2.sp)
+            Row(horizontalArrangement=Arrangement.spacedBy(7.dp)) {
+                listOf(1 to "Sport",2 to "Habitudes",3 to "Tâches",6 to "Planning").forEach { (target,label) ->
+                    Surface(onClick={navigate(target)},modifier=Modifier.weight(1f),color=Panel,shape=RoundedCornerShape(13.dp)) {
+                        Text(label,color=White,fontSize=10.sp,fontWeight=FontWeight.SemiBold,modifier=Modifier.padding(vertical=12.dp),textAlign=androidx.compose.ui.text.style.TextAlign.Center)
+                    }
                 }
             }
         }
@@ -235,11 +273,15 @@ private fun HabitsPage(modifier: Modifier, list: MutableList<Habit>, repo: Local
                 Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp)) {
                     Row(Modifier.fillMaxWidth().padding(12.dp),verticalAlignment=Alignment.CenterVertically) {
                         Checkbox(h.completedOn==repo.today(),{ checked ->
-                            val i=list.indexOfFirst{it.id==h.id}; if(i>=0) list[i]=h.copy(completedOn=if(checked) repo.today() else "")
+                            val i=list.indexOfFirst{it.id==h.id}; if(i>=0) list[i]=h.copy(completedOn=if(checked) repo.today() else "", completionDates=if(checked) (h.completionDates+repo.today()).distinct() else h.completionDates-repo.today())
                             repo.saveHabits(list.toList())
                             if(checked) grant("habit:${h.id}:${repo.today()}", rewards.habitXp, rewards.habitCoins)
                         })
-                        Text(h.title,color=White,modifier=Modifier.weight(1f))
+                        Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)) {
+                            Text(h.title,color=White)
+                            val recent=(0..6).map { java.time.LocalDate.now().minusDays(it.toLong()).toString() }
+                            Text("Série : ${habitStreak(h)} j  ·  7 derniers jours : ${h.completionDates.count { it in recent }}/7",color=Muted,fontSize=10.sp)
+                        }
                         IconButton(onClick={list.removeAll{it.id==h.id};repo.saveHabits(list.toList())}) { Icon(Icons.Filled.DeleteOutline,"Supprimer",tint=Muted) }
                     }
                 }
@@ -697,9 +739,12 @@ private fun AdminPage(
     sessions: MutableList<SportSession>,
     routines: MutableList<Routine>,
     plannerEntries: MutableList<PlannerEntry>,
+    challenges: MutableList<Challenge>,
     repo: LocalRepository,
     progression: Progression,
     rewards: RewardSettings,
+    profile: UserProfile,
+    onProfileChanged: (UserProfile)->Unit,
     onProgressChanged: ()->Unit,
     onRewardsChanged: (RewardSettings)->Unit
 ) {
@@ -725,8 +770,29 @@ private fun AdminPage(
             AdminSection("Vue d'ensemble") {
                 Text("Habitudes : ${habits.size}   •   Tâches : ${tasks.size}",color=White)
                 Text("Objectifs : ${goals.size}   •   Séances : ${sessions.size}",color=White)
-                Text("Routines : ${routines.size}   •   Événements : ${plannerEntries.size}",color=White)
+                Text("Routines : ${routines.size}   •   Événements : ${plannerEntries.size}   •   Défis : ${challenges.size}",color=White)
                 Text("Niveau ${progression.xp/100+1}   •   XP ${progression.xp}   •   Pièces ${progression.coins}",color=Muted,fontSize=12.sp)
+            }
+        }
+        item {
+            var expandedBeta by remember { mutableStateOf(false) }
+            var selectedBeta by remember { mutableStateOf(repo.betaProfile()) }
+            AdminSection("Beta Profile · profils de test") {
+                Text("Change de persona pour vérifier les écrans et les réglages avec plusieurs cas d'usage.",color=Muted,fontSize=11.sp)
+                Box {
+                    OutlinedButton(onClick={expandedBeta=true},modifier=Modifier.fillMaxWidth()) { Text("Profil actif : $selectedBeta") }
+                    DropdownMenu(expanded=expandedBeta,onDismissRequest={expandedBeta=false}) {
+                        BetaProfiles.all.forEach { preset ->
+                            DropdownMenuItem(text={Column { Text(preset.name); Text(preset.description,fontSize=10.sp,color=Muted) }},onClick={selectedBeta=preset.name;expandedBeta=false})
+                        }
+                    }
+                }
+                Button(onClick={
+                    val preset=BetaProfiles.all.firstOrNull{it.name==selectedBeta} ?: BetaProfiles.all.first()
+                    repo.saveBetaProfile(preset.name)
+                    onProfileChanged(UserProfile(preset.displayName,preset.username,preset.bio,preset.focus,preset.dailyTarget))
+                },modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Blue)) { Text("Appliquer ce profil de test") }
+                Text("Le profil actif reste local à cette installation. Aucun compte test distant n'est créé.",color=Muted,fontSize=10.sp)
             }
         }
         item {
@@ -784,6 +850,9 @@ private fun AdminPage(
                     plannerEntries.removeAll { it.id==entry.id }; repo.savePlannerEntries(plannerEntries.toList())
                 } }
                 Divider(color=Line)
+                Divider(color=Line)
+                Text("Défis",color=Blue,fontWeight=FontWeight.Bold)
+                challenges.forEach { c -> AdminRow(c.title + " · ${c.progress}/${c.target}", "Supprimer") { challenges.removeAll{it.id==c.id};repo.saveChallenges(challenges.toList()) } }
                 Text("Séances sportives",color=Blue,fontWeight=FontWeight.Bold)
                 if(sessions.isEmpty()) Text("Aucune donnée",color=Muted)
                 sessions.forEach { s -> AdminRow(s.activity + " · " + formatDuration(s.durationSeconds), "Supprimer") { sessions.removeAll{it.id==s.id};repo.saveSportSessions(sessions.toList()) } }
@@ -798,6 +867,7 @@ private fun AdminPage(
                 OutlinedButton(onClick={repo.clearModule("sport");sessions.clear()},modifier=Modifier.fillMaxWidth()) { Text("Vider les séances sportives") }
                 OutlinedButton(onClick={repo.clearModule("routines");routines.clear()},modifier=Modifier.fillMaxWidth()) { Text("Vider les routines") }
                 OutlinedButton(onClick={repo.clearModule("planner");plannerEntries.clear()},modifier=Modifier.fillMaxWidth()) { Text("Vider le planning") }
+                OutlinedButton(onClick={repo.clearModule("challenges");challenges.clear()},modifier=Modifier.fillMaxWidth()) { Text("Vider les défis") }
                 Button(onClick={confirmReset=true},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF9B3038))) { Text("Réinitialiser toute l'application") }
             }
         }
@@ -808,7 +878,7 @@ private fun AdminPage(
         title={Text("Réinitialiser ASCEND ?",color=White)},
         text={Text("Toutes les habitudes, tâches, objectifs, séances, XP, pièces et réglages seront effacés de cet appareil.",color=Muted)},
         confirmButton={TextButton(onClick={
-            repo.resetAll();habits.clear();tasks.clear();goals.clear();sessions.clear();routines.clear();plannerEntries.clear()
+            repo.resetAll();habits.clear();tasks.clear();goals.clear();sessions.clear();routines.clear();plannerEntries.clear();challenges.clear()
             onProgressChanged();onRewardsChanged(RewardSettings());confirmReset=false
         }){Text("Tout effacer",color=Color(0xFFFF6B72))}},
         dismissButton={TextButton(onClick={confirmReset=false}){Text("Annuler",color=Muted)}}
@@ -834,4 +904,14 @@ private fun AdminRow(title: String,action: String,onClick: ()->Unit) {
         Text(title,color=White,fontSize=12.sp,modifier=Modifier.weight(1f))
         TextButton(onClick=onClick) { Text(action,color=Color(0xFFFF777F),fontSize=11.sp) }
     }
+}
+
+
+private fun habitStreak(habit: Habit): Int {
+    val completed = habit.completionDates.toSet() + listOf(habit.completedOn).filter { it.isNotBlank() }
+    var date = java.time.LocalDate.now()
+    if(date.toString() !in completed) date=date.minusDays(1)
+    var streak=0
+    while(date.toString() in completed && streak<3650) { streak++; date=date.minusDays(1) }
+    return streak
 }

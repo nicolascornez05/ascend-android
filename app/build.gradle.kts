@@ -12,8 +12,8 @@ android {
         applicationId = "com.ascend.app"
         minSdk = 34
         targetSdk = 36
-        versionCode = 5
-        versionName = "0.9.0"
+        versionCode = 9
+        versionName = "0.13.0"
     }
 
     buildFeatures {

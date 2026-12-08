@@ -2,26 +2,22 @@
 
 Application Android locale de discipline personnelle, habitudes, sport et planification.
 
-## Version actuelle : V0.9
-- Nouveau tableau de bord Statistiques : bilan global, progression du jour et récapitulatif sportif de la semaine
-- Graphique hebdomadaire des minutes de sport, avec détail des séances récentes
-- Indicateurs des habitudes, tâches, objectifs, routines et événements à venir
-- Données calculées à partir des informations locales existantes, sans compte ni serveur
-- Interface AMOLED sombre avec accent bleu et menu latéral repensé, compact et scrollable
-- Accueil, sport, habitudes, tâches et objectifs
-- Routines hebdomadaires personnalisables par jour, avec validation quotidienne
-- Planning hebdomadaire : création, consultation et suppression d'événements datés et horaires
-- Navigation par semaine et sélection de journée, avec notes personnelles
-- Profil local complet : nom affiché, identifiant, présentation, priorité et objectif quotidien
-- Page Profil unique avec aperçu, statistiques personnelles et formulaire de modification intégré
-- Boutique fonctionnelle : avatars, cadres, titres, icônes et thèmes équipables réellement visibles sur le profil
-- Récompenses de routines : 8 XP et 2 pièces virtuelles par validation quotidienne
-- Boutique virtuelle : avatars, cadres, titres, icônes et thèmes
-- Achats uniquement avec les pièces virtuelles gagnées dans l'application
-- Inventaire local, équipement par catégorie et protection contre les achats en double
-- Progression XP/niveaux, pièces et indice de discipline
-- Panneau Admin réservé aux builds expérimentales (debug) ; absent de la navigation des builds stables (release)
-- Données conservées localement, sans compte ni serveur
+## Version actuelle : V0.13
+- V0.10 — Accueil personnalisable : widgets activables/désactivables, indicateur de progression, résumé quotidien et raccourcis vers les modules
+- V0.11 — Habitudes avancées : historique de validation, série actuelle et suivi sur les sept derniers jours
+- V0.12 — Défis personnels : création de défis, progression par étapes et récompenses XP/pièces attribuées une seule fois
+- V0.13 — Personnalisation : quatre accents visuels, configuration des widgets, export et restauration d'une sauvegarde JSON locale
+- Écran de démarrage animé d'une durée de cinq secondes, avec progression, pulsation et rotation
+- Panneau Beta Profile dans l'administration expérimentale : Explorateur, Débutant, Sportif, Organisé et Testeur complet
+- Statistiques, planning hebdomadaire, routines et profil complet
+- Boutique cosmétique financée uniquement avec les pièces virtuelles gagnées
+- Administration visible uniquement dans la variante expérimentale ; non affichée dans la variante stable
+
+## Confidentialité et fonctionnement
+- Aucune inscription, aucun serveur obligatoire et aucune synchronisation distante
+- Les données sont stockées localement sur l'appareil
+- La sauvegarde est exportée sous forme de texte JSON ; la restauration remplace les données locales et demande un redémarrage de l'application
+- Aucun abonnement, achat intégré ou paiement réel
 
 ## Compatibilité
 Android 14 minimum (API 34), Kotlin, Jetpack Compose, JDK 17.
@@ -29,6 +25,3 @@ Android 14 minimum (API 34), Kotlin, Jetpack Compose, JDK 17.
 ## Builds
 GitHub Actions compile l'APK expérimental debug et vérifie aussi la variante stable release.
 Le panneau Admin est activé uniquement lorsque `BuildConfig.EXPERIMENTAL_BUILD` vaut `true`.
-
-## Confidentialité
-Les données restent sur l'appareil. La boutique utilise exclusivement une monnaie virtuelle non convertible et sans valeur réelle.
