@@ -2,15 +2,17 @@
 
 Application Android locale de discipline personnelle, habitudes, sport et planification.
 
-## Version actuelle : V0.7
-- Interface AMOLED sombre avec accent bleu et menu vertical latéral repliable
+## Version actuelle : V0.8
+- Interface AMOLED sombre avec accent bleu et menu latéral repensé, compact et scrollable
 - Accueil, sport, habitudes, tâches et objectifs
 - Routines hebdomadaires personnalisables par jour, avec validation quotidienne
+- Planning hebdomadaire : création, consultation et suppression d'événements datés et horaires
+- Navigation par semaine et sélection de journée, avec notes personnelles
 - Profil local complet : nom affiché, identifiant, présentation, priorité et objectif quotidien
 - Page Profil unique avec aperçu, statistiques personnelles et formulaire de modification intégré
 - Boutique fonctionnelle : avatars, cadres, titres, icônes et thèmes équipables réellement visibles sur le profil
 - Récompenses de routines : 8 XP et 2 pièces virtuelles par validation quotidienne
-- Boutique virtuelle : badges, cadres, titres, icônes, thèmes et effets
+- Boutique virtuelle : avatars, cadres, titres, icônes et thèmes
 - Achats uniquement avec les pièces virtuelles gagnées dans l'application
 - Inventaire local, équipement par catégorie et protection contre les achats en double
 - Progression XP/niveaux, pièces et indice de discipline

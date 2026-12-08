@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -55,6 +56,7 @@ private fun AscendApp(repo: LocalRepository) {
     val goals = remember { mutableStateListOf<Goal>().apply { addAll(repo.goals()) } }
     val sessions = remember { mutableStateListOf<SportSession>().apply { addAll(repo.sportSessions()) } }
     val routines = remember { mutableStateListOf<Routine>().apply { addAll(repo.routines()) } }
+    val plannerEntries = remember { mutableStateListOf<PlannerEntry>().apply { addAll(repo.plannerEntries()) } }
 
     val menuItems = buildList {
         add(0 to ("Accueil" to Icons.Filled.Home))
@@ -63,65 +65,74 @@ private fun AscendApp(repo: LocalRepository) {
         add(3 to ("Tâches" to Icons.Filled.CheckCircle))
         add(4 to ("Objectifs" to Icons.Filled.Flag))
         add(5 to ("Routines" to Icons.Filled.EventAvailable))
-        add(6 to ("Profil" to Icons.Filled.AccountCircle))
-        if (BuildConfig.EXPERIMENTAL_BUILD) add(7 to ("Administration" to Icons.Filled.Settings))
-        add((if (BuildConfig.EXPERIMENTAL_BUILD) 8 else 7) to ("Boutique" to Icons.Filled.ShoppingCart))
+        add(6 to ("Planning" to Icons.Filled.CalendarMonth))
+        add(7 to ("Profil" to Icons.Filled.AccountCircle))
+        if (BuildConfig.EXPERIMENTAL_BUILD) add(8 to ("Administration" to Icons.Filled.Settings))
+        add((if (BuildConfig.EXPERIMENTAL_BUILD) 9 else 8) to ("Boutique" to Icons.Filled.ShoppingCart))
     }
     val currentTitle = menuItems.firstOrNull { it.first == tab }?.second?.first ?: "ASCEND"
 
     MaterialTheme(colorScheme = darkColorScheme(primary=Blue, background=Night, surface=Panel, onSurface=White)) {
         ModalNavigationDrawer(
             drawerState = drawerState,
-            scrimColor = Color.Black.copy(alpha = 0.68f),
+            scrimColor = Color.Black.copy(alpha = 0.72f),
             drawerContent = {
                 ModalDrawerSheet(
-                    drawerContainerColor = Color(0xFF0A101A),
+                    modifier = Modifier.width(292.dp),
+                    drawerContainerColor = Color(0xFF090F18),
                     drawerContentColor = White,
-                    drawerShape = RoundedCornerShape(topEnd = 26.dp, bottomEnd = 26.dp)
+                    drawerShape = RoundedCornerShape(topEnd = 28.dp, bottomEnd = 28.dp)
                 ) {
-                    Column(
-                        Modifier.fillMaxHeight().width(300.dp).padding(horizontal = 16.dp, vertical = 18.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Row(
-                            Modifier.fillMaxWidth().padding(bottom = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                    Column(Modifier.fillMaxHeight().padding(horizontal = 14.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(2.dp)) {
+                                Text("ASCEND",color=Blue,fontSize=22.sp,fontWeight=FontWeight.Black,letterSpacing=3.sp)
+                                Text("ESPACE PERSONNEL",color=Muted,fontSize=9.sp,letterSpacing=1.5.sp)
+                            }
+                            IconButton(onClick={scope.launch { drawerState.close() }}) { Icon(Icons.Filled.Close,"Fermer le menu",tint=Muted) }
+                        }
+                        Card(
+                            modifier=Modifier.fillMaxWidth().clickable { tab=7;scope.launch { drawerState.close() } },
+                            colors=CardDefaults.cardColors(containerColor=Color(0xFF111D2D)),
+                            shape=RoundedCornerShape(20.dp),
+                            border=androidx.compose.foundation.BorderStroke(1.dp,Line)
                         ) {
-                            Column(Modifier.weight(1f)) {
-                                Text("ASCEND", color=Blue, fontSize=20.sp, fontWeight=FontWeight.Black, letterSpacing=3.sp)
-                                Text("TON ESPACE PERSONNEL", color=Muted, fontSize=9.sp, letterSpacing=1.2.sp)
+                            Row(Modifier.fillMaxWidth().padding(13.dp),verticalAlignment=Alignment.CenterVertically) {
+                                Box(Modifier.size(44.dp).background(Color(0xFF1B3557),RoundedCornerShape(15.dp)),contentAlignment=Alignment.Center) {
+                                    Text(profile.displayName.firstOrNull()?.uppercase() ?: "A",color=Blue,fontSize=20.sp,fontWeight=FontWeight.Bold)
+                                }
+                                Spacer(Modifier.width(11.dp))
+                                Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)) {
+                                    Text(profile.displayName,color=White,fontWeight=FontWeight.SemiBold,fontSize=13.sp,maxLines=1)
+                                    Text("Niveau ${progression.xp/100+1}  ·  ${progression.coins} pièces",color=Muted,fontSize=10.sp)
+                                }
+                                Icon(Icons.Filled.ChevronRight,null,tint=Muted)
                             }
-                            IconButton(onClick={ scope.launch { drawerState.close() } }) {
-                                Icon(Icons.Filled.Close, "Fermer le menu", tint=Muted)
+                        }
+                        Text("MENU PRINCIPAL",color=Muted,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.4.sp,modifier=Modifier.padding(start=8.dp,top=3.dp))
+                        LazyColumn(modifier=Modifier.weight(1f).fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(4.dp),contentPadding=PaddingValues(bottom=8.dp)) {
+                            items(menuItems,key={it.first}) { (index,item) ->
+                                NavigationDrawerItem(
+                                    label={Text(item.first,fontSize=13.sp,fontWeight=if(tab==index) FontWeight.SemiBold else FontWeight.Medium)},
+                                    selected=tab==index,
+                                    onClick={tab=index;scope.launch { drawerState.close() }},
+                                    icon={Icon(item.second,contentDescription=null,modifier=Modifier.size(21.dp))},
+                                    colors=NavigationDrawerItemDefaults.colors(
+                                        selectedContainerColor=Color(0xFF17345A),selectedIconColor=Blue,selectedTextColor=White,
+                                        unselectedIconColor=Muted,unselectedTextColor=Muted
+                                    ),
+                                    shape=RoundedCornerShape(14.dp),
+                                    modifier=Modifier.fillMaxWidth().height(50.dp)
+                                )
                             }
                         }
                         HorizontalDivider(color=Line)
-                        Text("NAVIGATION", color=Muted, fontSize=10.sp, fontWeight=FontWeight.Bold, letterSpacing=1.5.sp,
-                            modifier=Modifier.padding(start=12.dp, top=10.dp, bottom=4.dp))
-                        menuItems.forEach { (index, item) ->
-                            NavigationDrawerItem(
-                                label = { Text(item.first, fontWeight=if(tab==index) FontWeight.SemiBold else FontWeight.Normal) },
-                                selected = tab == index,
-                                onClick = {
-                                    tab = index
-                                    scope.launch { drawerState.close() }
-                                },
-                                icon = { Icon(item.second, contentDescription=null) },
-                                colors = NavigationDrawerItemDefaults.colors(
-                                    selectedContainerColor = Color(0xFF17345A),
-                                    selectedIconColor = Blue,
-                                    selectedTextColor = White,
-                                    unselectedIconColor = Muted,
-                                    unselectedTextColor = Muted
-                                ),
-                                shape = RoundedCornerShape(15.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            )
+                        Row(Modifier.fillMaxWidth().padding(horizontal=7.dp,vertical=3.dp),verticalAlignment=Alignment.CenterVertically) {
+                            Icon(Icons.Filled.ShieldMoon,null,tint=Blue,modifier=Modifier.size(16.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("100 % local · hors ligne",color=Muted,fontSize=10.sp,modifier=Modifier.weight(1f))
+                            Text(if(BuildConfig.EXPERIMENTAL_BUILD) "BETA 0.8" else "0.8 STABLE",color=Blue,fontSize=9.sp,fontWeight=FontWeight.Bold)
                         }
-                        Spacer(Modifier.weight(1f))
-                        HorizontalDivider(color=Line)
-                        Text("Version " + if(BuildConfig.EXPERIMENTAL_BUILD) "0.7 EXPÉRIMENTALE" else "0.7 STABLE",
-                            color=Muted, fontSize=10.sp, modifier=Modifier.padding(12.dp))
                     }
                 }
             }
@@ -137,12 +148,12 @@ private fun AscendApp(repo: LocalRepository) {
                             }
                         },
                         navigationIcon = {
-                            IconButton(onClick={
-                                scope.launch {
-                                    if(drawerState.isOpen) drawerState.close() else drawerState.open()
+                            Surface(modifier=Modifier.padding(start=8.dp),color=Color(0xFF13233A),shape=RoundedCornerShape(14.dp),border=androidx.compose.foundation.BorderStroke(1.dp,Line)) {
+                                IconButton(onClick={
+                                    scope.launch { if(drawerState.isOpen) drawerState.close() else drawerState.open() }
+                                },modifier=Modifier.size(44.dp)) {
+                                    Icon(if(drawerState.isOpen) Icons.Filled.Close else Icons.Filled.Menu,"Ouvrir ou fermer le menu",tint=Blue)
                                 }
-                            }) {
-                                Icon(Icons.Filled.Menu, "Ouvrir ou fermer le menu", tint=Blue)
                             }
                         },
                         colors = TopAppBarDefaults.topAppBarColors(containerColor=Night, titleContentColor=White)
@@ -156,9 +167,10 @@ private fun AscendApp(repo: LocalRepository) {
                     3 -> TasksPage(Modifier.padding(pad), tasks, repo, rewards, ::grant)
                     4 -> GoalsPage(Modifier.padding(pad), goals, repo, rewards, ::grant)
                     5 -> RoutinePage(Modifier.padding(pad), routines, repo, rewards) { key, xp, coins -> grant(key, xp, coins); progression = repo.progression() }
-                    6 -> ProfilePage(Modifier.padding(pad), profile, { profile = it; repo.saveProfile(it) }, progression, habits, tasks, goals, sessions, repo)
-                    else -> if (BuildConfig.EXPERIMENTAL_BUILD && tab == 7) {
-                        AdminPage(Modifier.padding(pad), habits, tasks, goals, sessions, routines, repo, progression, rewards,
+                    6 -> PlannerPage(Modifier.padding(pad), plannerEntries, repo)
+                    7 -> ProfilePage(Modifier.padding(pad), profile, { profile = it; repo.saveProfile(it) }, progression, habits, tasks, goals, sessions, repo)
+                    else -> if (BuildConfig.EXPERIMENTAL_BUILD && tab == 8) {
+                        AdminPage(Modifier.padding(pad), habits, tasks, goals, sessions, routines, plannerEntries, repo, progression, rewards,
                             { progression = repo.progression() }, { rewards = it; repo.saveRewards(it) })
                     } else {
                         ShopPage(Modifier.padding(pad), repo, progression, { progression = repo.progression() })
@@ -297,6 +309,7 @@ private fun GoalsPage(modifier: Modifier, list: MutableList<Goal>, repo: LocalRe
 private fun RoutinePage(
     modifier: Modifier,
     routines: MutableList<Routine>,
+    plannerEntries: MutableList<PlannerEntry>,
     repo: LocalRepository,
     rewards: RewardSettings,
     grant: (String, Int, Int) -> Unit
@@ -710,7 +723,7 @@ private fun AdminPage(
             AdminSection("Vue d'ensemble") {
                 Text("Habitudes : ${habits.size}   •   Tâches : ${tasks.size}",color=White)
                 Text("Objectifs : ${goals.size}   •   Séances : ${sessions.size}",color=White)
-                Text("Routines : ${routines.size}",color=White)
+                Text("Routines : ${routines.size}   •   Événements : ${plannerEntries.size}",color=White)
                 Text("Niveau ${progression.xp/100+1}   •   XP ${progression.xp}   •   Pièces ${progression.coins}",color=Muted,fontSize=12.sp)
             }
         }
@@ -763,6 +776,12 @@ private fun AdminPage(
                 if(routines.isEmpty()) Text("Aucune donnée",color=Muted)
                 routines.forEach { r -> AdminRow(r.title, "Supprimer") { routines.removeAll{it.id==r.id};repo.saveRoutines(routines.toList()) } }
                 Divider(color=Line)
+                Text("Planning",color=Blue,fontWeight=FontWeight.Bold)
+                if(plannerEntries.isEmpty()) Text("Aucun événement",color=Muted)
+                plannerEntries.forEach { entry -> AdminRow(entry.title + " · " + entry.date, "Supprimer") {
+                    plannerEntries.removeAll { it.id==entry.id }; repo.savePlannerEntries(plannerEntries.toList())
+                } }
+                Divider(color=Line)
                 Text("Séances sportives",color=Blue,fontWeight=FontWeight.Bold)
                 if(sessions.isEmpty()) Text("Aucune donnée",color=Muted)
                 sessions.forEach { s -> AdminRow(s.activity + " · " + formatDuration(s.durationSeconds), "Supprimer") { sessions.removeAll{it.id==s.id};repo.saveSportSessions(sessions.toList()) } }
@@ -786,7 +805,7 @@ private fun AdminPage(
         title={Text("Réinitialiser ASCEND ?",color=White)},
         text={Text("Toutes les habitudes, tâches, objectifs, séances, XP, pièces et réglages seront effacés de cet appareil.",color=Muted)},
         confirmButton={TextButton(onClick={
-            repo.resetAll();habits.clear();tasks.clear();goals.clear();sessions.clear()
+            repo.resetAll();habits.clear();tasks.clear();goals.clear();sessions.clear();routines.clear();plannerEntries.clear()
             onProgressChanged();onRewardsChanged(RewardSettings());confirmReset=false
         }){Text("Tout effacer",color=Color(0xFFFF6B72))}},
         dismissButton={TextButton(onClick={confirmReset=false}){Text("Annuler",color=Muted)}}

@@ -10,6 +10,7 @@ data class TaskItem(val id: Long, val title: String, val done: Boolean = false)
 data class Goal(val id: Long, val title: String, val target: Int, val progress: Int = 0, val dueDate: String = "")
 data class SportSession(val id: Long, val activity: String, val durationSeconds: Int, val calories: Int, val date: String)
 data class Routine(val id: Long, val title: String, val daysMask: Int = 127, val completedOn: String = "")
+data class PlannerEntry(val id: Long, val title: String, val date: String, val time: String, val notes: String = "")
 data class Progression(val xp: Int = 0, val coins: Int = 0)
 data class UserProfile(val displayName: String = "Mon profil", val username: String = "@ascender", val bio: String = "", val focus: String = "Équilibre personnel", val dailyTarget: Int = 3)
 data class StoreItem(val id: String, val category: String, val title: String, val description: String, val cost: Int, val symbol: String)
@@ -37,6 +38,8 @@ class LocalRepository(context: Context) {
     fun saveGoals(v: List<Goal>) = write("goals", JSONArray().apply { v.forEach { put(JSONObject().put("id",it.id).put("title",it.title).put("target",it.target).put("progress",it.progress).put("dueDate",it.dueDate)) } })
     fun routines() = array("routines").map { Routine(it.getLong("id"), it.optString("title"), it.optInt("daysMask", 127).coerceIn(1,127), it.optString("completedOn")) }
     fun saveRoutines(v: List<Routine>) = write("routines", JSONArray().apply { v.forEach { put(JSONObject().put("id",it.id).put("title",it.title).put("daysMask",it.daysMask).put("completedOn",it.completedOn)) } })
+    fun plannerEntries() = array("planner_entries").map { PlannerEntry(it.getLong("id"),it.optString("title"),it.optString("date"),it.optString("time"),it.optString("notes")) }
+    fun savePlannerEntries(v: List<PlannerEntry>) = write("planner_entries", JSONArray().apply { v.forEach { put(JSONObject().put("id",it.id).put("title",it.title).put("date",it.date).put("time",it.time).put("notes",it.notes)) } })
     fun sportSessions() = array("sport_sessions").map { SportSession(it.getLong("id"), it.optString("activity"), it.optInt("durationSeconds"), it.optInt("calories"), it.optString("date")) }
     fun saveSportSessions(v: List<SportSession>) = write("sport_sessions", JSONArray().apply { v.forEach { put(JSONObject().put("id",it.id).put("activity",it.activity).put("durationSeconds",it.durationSeconds).put("calories",it.calories).put("date",it.date)) } })
 
@@ -95,6 +98,7 @@ class LocalRepository(context: Context) {
             "goals" -> "goals"
             "sport" -> "sport_sessions"
             "routines" -> "routines"
+            "planner" -> "planner_entries"
             else -> return
         }
         prefs.edit().putString(key, "[]").apply()
