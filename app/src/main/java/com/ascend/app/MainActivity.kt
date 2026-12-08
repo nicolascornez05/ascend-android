@@ -59,7 +59,7 @@ private fun AscendApp(repo: LocalRepository) {
             }
         }) { pad ->
             when(tab) {
-                0 -> Home(Modifier.padding(pad), habits, tasks, goals, repo, progression)
+                0 -> Home(Modifier.padding(pad), habits, tasks, goals, sessions, repo, progression)
                 1 -> SportPage(Modifier.padding(pad), sessions, repo, rewards, ::grant)
                 2 -> HabitsPage(Modifier.padding(pad), habits, repo, rewards, ::grant)
                 3 -> TasksPage(Modifier.padding(pad), tasks, repo, rewards, ::grant)
@@ -72,7 +72,7 @@ private fun AscendApp(repo: LocalRepository) {
 }
 
 @Composable
-private fun Home(modifier: Modifier, habits: List<Habit>, tasks: List<TaskItem>, goals: List<Goal>, repo: LocalRepository, progression: Progression) {
+private fun Home(modifier: Modifier, habits: List<Habit>, tasks: List<TaskItem>, goals: List<Goal>, sessions: List<SportSession>, repo: LocalRepository, progression: Progression) {
     val done = habits.count { it.completedOn == repo.today() }
     val pending = tasks.count { !it.done }
     LazyColumn(modifier.fillMaxSize().background(Night), contentPadding=PaddingValues(20.dp), verticalArrangement=Arrangement.spacedBy(16.dp)) {
@@ -81,7 +81,7 @@ private fun Home(modifier: Modifier, habits: List<Habit>, tasks: List<TaskItem>,
             Text("Construis ta constance.",color=White,fontSize=25.sp,fontWeight=FontWeight.Bold)
             Text("Chaque effort compte.",color=Muted)
         }
-        item { ProgressionCard(progression) }
+        item { ProgressionCard(progression, disciplineIndex(habits,tasks,goals,sessions,repo.today())) }
         item {
             Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(24.dp)) {
                 Column(Modifier.padding(20.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
@@ -346,7 +346,16 @@ private fun formatDuration(seconds: Int): String {
 }
 
 @Composable
-private fun ProgressionCard(progression: Progression) {
+private fun disciplineIndex(habits: List<Habit>, tasks: List<TaskItem>, goals: List<Goal>, sessions: List<SportSession>, today: String): Int {
+    val habitScore = if(habits.isEmpty()) 0.0 else habits.count { it.completedOn == today }.toDouble() / habits.size * 40.0
+    val taskScore = if(tasks.isEmpty()) 0.0 else tasks.count { it.done }.toDouble() / tasks.size * 25.0
+    val goalScore = if(goals.isEmpty()) 0.0 else goals.map { it.progress.toDouble() / it.target.coerceAtLeast(1) }.average().coerceIn(0.0,1.0) * 20.0
+    val sportScore = if(sessions.any { it.date == today }) 15.0 else 0.0
+    return (habitScore + taskScore + goalScore + sportScore).toInt().coerceIn(0,100)
+}
+
+@Composable
+private fun ProgressionCard(progression: Progression, discipline: Int) {
     val level = progression.xp / 100 + 1
     val current = progression.xp % 100
     Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(22.dp)) {
@@ -363,6 +372,7 @@ private fun ProgressionCard(progression: Progression) {
             }
             LinearProgressIndicator(progress={current/100f},modifier=Modifier.fillMaxWidth(),color=Blue,trackColor=Line)
             Text("$current / 100 XP avant le niveau suivant",color=Muted,fontSize=11.sp)
+            Text("Indice de discipline : $discipline / 100",color=Blue,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
         }
     }
 }
@@ -397,7 +407,7 @@ private fun AdminPage(
             Text("Panneau admin",color=White,fontSize=25.sp,fontWeight=FontWeight.Bold)
             Text("Gestion locale des modules, des récompenses et de la progression.",color=Muted,fontSize=12.sp)
         }
-        item { ProgressionCard(progression) }
+        item { ProgressionCard(progression, disciplineIndex(habits,tasks,goals,sessions,repo.today())) }
         item {
             AdminSection("Vue d'ensemble") {
                 Text("Habitudes : ${habits.size}   •   Tâches : ${tasks.size}",color=White)
