@@ -21,6 +21,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.util.Locale
 
 private val Night = Color(0xFF05070C)
@@ -42,6 +43,8 @@ private fun AscendApp(repo: LocalRepository) {
     var tab by remember { mutableIntStateOf(0) }
     var progression by remember { mutableStateOf(repo.progression()) }
     var rewards by remember { mutableStateOf(repo.rewards()) }
+    val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+    val scope = rememberCoroutineScope()
     fun grant(key: String, xp: Int, coins: Int) {
         if (repo.awardOnce(key, xp, coins)) progression = repo.progression()
     }
@@ -49,34 +52,110 @@ private fun AscendApp(repo: LocalRepository) {
     val tasks = remember { mutableStateListOf<TaskItem>().apply { addAll(repo.tasks()) } }
     val goals = remember { mutableStateListOf<Goal>().apply { addAll(repo.goals()) } }
     val sessions = remember { mutableStateListOf<SportSession>().apply { addAll(repo.sportSessions()) } }
+
+    val menuItems = buildList {
+        add(0 to ("Accueil" to Icons.Filled.Home))
+        add(1 to ("Sport" to Icons.Filled.FitnessCenter))
+        add(2 to ("Habitudes" to Icons.Filled.Repeat))
+        add(3 to ("Tâches" to Icons.Filled.CheckCircle))
+        add(4 to ("Objectifs" to Icons.Filled.Flag))
+        if (BuildConfig.EXPERIMENTAL_BUILD) add(5 to ("Administration" to Icons.Filled.Settings))
+        add((if (BuildConfig.EXPERIMENTAL_BUILD) 6 else 5) to ("Boutique" to Icons.Filled.ShoppingCart))
+    }
+    val currentTitle = menuItems.firstOrNull { it.first == tab }?.second?.first ?: "ASCEND"
+
     MaterialTheme(colorScheme = darkColorScheme(primary=Blue, background=Night, surface=Panel, onSurface=White)) {
-        Scaffold(containerColor=Night, bottomBar={
-            NavigationBar(containerColor=Color(0xFF0B1018)) {
-                val tabs = buildList {
-                    add("Accueil" to Icons.Filled.Home)
-                    add("Sport" to Icons.Filled.FitnessCenter)
-                    add("Habitudes" to Icons.Filled.Repeat)
-                    add("Tâches" to Icons.Filled.CheckCircle)
-                    add("Objectifs" to Icons.Filled.Flag)
-                    if (BuildConfig.EXPERIMENTAL_BUILD) add("Admin" to Icons.Filled.Settings)
-                    add("Boutique" to Icons.Filled.ShoppingCart)
-                }
-                tabs.forEachIndexed { i, item ->
-                    NavigationBarItem(selected=tab==i, onClick={tab=i}, icon={Icon(item.second, item.first)}, label={Text(item.first,fontSize=10.sp)})
+        ModalNavigationDrawer(
+            drawerState = drawerState,
+            scrimColor = Color.Black.copy(alpha = 0.68f),
+            drawerContent = {
+                ModalDrawerSheet(
+                    drawerContainerColor = Color(0xFF0A101A),
+                    drawerContentColor = White,
+                    drawerShape = RoundedCornerShape(topEnd = 26.dp, bottomEnd = 26.dp)
+                ) {
+                    Column(
+                        Modifier.fillMaxHeight().width(300.dp).padding(horizontal = 16.dp, vertical = 18.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(bottom = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text("ASCEND", color=Blue, fontSize=20.sp, fontWeight=FontWeight.Black, letterSpacing=3.sp)
+                                Text("TON ESPACE PERSONNEL", color=Muted, fontSize=9.sp, letterSpacing=1.2.sp)
+                            }
+                            IconButton(onClick={ scope.launch { drawerState.close() } }) {
+                                Icon(Icons.Filled.Close, "Fermer le menu", tint=Muted)
+                            }
+                        }
+                        HorizontalDivider(color=Line)
+                        Text("NAVIGATION", color=Muted, fontSize=10.sp, fontWeight=FontWeight.Bold, letterSpacing=1.5.sp,
+                            modifier=Modifier.padding(start=12.dp, top=10.dp, bottom=4.dp))
+                        menuItems.forEach { (index, item) ->
+                            NavigationDrawerItem(
+                                label = { Text(item.first, fontWeight=if(tab==index) FontWeight.SemiBold else FontWeight.Normal) },
+                                selected = tab == index,
+                                onClick = {
+                                    tab = index
+                                    scope.launch { drawerState.close() }
+                                },
+                                icon = { Icon(item.second, contentDescription=null) },
+                                colors = NavigationDrawerItemDefaults.colors(
+                                    selectedContainerColor = Color(0xFF17345A),
+                                    selectedIconColor = Blue,
+                                    selectedTextColor = White,
+                                    unselectedIconColor = Muted,
+                                    unselectedTextColor = Muted
+                                ),
+                                shape = RoundedCornerShape(15.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                        Spacer(Modifier.weight(1f))
+                        HorizontalDivider(color=Line)
+                        Text("Version " + if(BuildConfig.EXPERIMENTAL_BUILD) "0.5 EXPÉRIMENTALE" else "0.5 STABLE",
+                            color=Muted, fontSize=10.sp, modifier=Modifier.padding(12.dp))
+                    }
                 }
             }
-        }) { pad ->
-            when(tab) {
-                0 -> Home(Modifier.padding(pad), habits, tasks, goals, sessions, repo, progression)
-                1 -> SportPage(Modifier.padding(pad), sessions, repo, rewards, ::grant)
-                2 -> HabitsPage(Modifier.padding(pad), habits, repo, rewards, ::grant)
-                3 -> TasksPage(Modifier.padding(pad), tasks, repo, rewards, ::grant)
-                4 -> GoalsPage(Modifier.padding(pad), goals, repo, rewards, ::grant)
-                else -> if (BuildConfig.EXPERIMENTAL_BUILD && tab == 5) {
-                    AdminPage(Modifier.padding(pad), habits, tasks, goals, sessions, repo, progression, rewards,
-                        { progression = repo.progression() }, { rewards = it; repo.saveRewards(it) })
-                } else {
-                    ShopPage(Modifier.padding(pad), repo, progression, { progression = repo.progression() })
+        ) {
+            Scaffold(
+                containerColor = Night,
+                topBar = {
+                    TopAppBar(
+                        title = {
+                            Column {
+                                Text(currentTitle, color=White, fontSize=18.sp, fontWeight=FontWeight.SemiBold)
+                                Text("ASCEND  •  Construis ta constance", color=Muted, fontSize=10.sp)
+                            }
+                        },
+                        navigationIcon = {
+                            IconButton(onClick={
+                                scope.launch {
+                                    if(drawerState.isOpen) drawerState.close() else drawerState.open()
+                                }
+                            }) {
+                                Icon(Icons.Filled.Menu, "Ouvrir ou fermer le menu", tint=Blue)
+                            }
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(containerColor=Night, titleContentColor=White)
+                    )
+                }
+            ) { pad ->
+                when(tab) {
+                    0 -> Home(Modifier.padding(pad), habits, tasks, goals, sessions, repo, progression)
+                    1 -> SportPage(Modifier.padding(pad), sessions, repo, rewards, ::grant)
+                    2 -> HabitsPage(Modifier.padding(pad), habits, repo, rewards, ::grant)
+                    3 -> TasksPage(Modifier.padding(pad), tasks, repo, rewards, ::grant)
+                    4 -> GoalsPage(Modifier.padding(pad), goals, repo, rewards, ::grant)
+                    else -> if (BuildConfig.EXPERIMENTAL_BUILD && tab == 5) {
+                        AdminPage(Modifier.padding(pad), habits, tasks, goals, sessions, repo, progression, rewards,
+                            { progression = repo.progression() }, { rewards = it; repo.saveRewards(it) })
+                    } else {
+                        ShopPage(Modifier.padding(pad), repo, progression, { progression = repo.progression() })
+                    }
                 }
             }
         }
