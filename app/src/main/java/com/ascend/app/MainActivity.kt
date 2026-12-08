@@ -695,6 +695,7 @@ private fun AdminPage(
     goals: MutableList<Goal>,
     sessions: MutableList<SportSession>,
     routines: MutableList<Routine>,
+    plannerEntries: MutableList<PlannerEntry>,
     repo: LocalRepository,
     progression: Progression,
     rewards: RewardSettings,
@@ -795,6 +796,7 @@ private fun AdminPage(
                 OutlinedButton(onClick={repo.clearModule("goals");goals.clear()},modifier=Modifier.fillMaxWidth()) { Text("Vider les objectifs") }
                 OutlinedButton(onClick={repo.clearModule("sport");sessions.clear()},modifier=Modifier.fillMaxWidth()) { Text("Vider les séances sportives") }
                 OutlinedButton(onClick={repo.clearModule("routines");routines.clear()},modifier=Modifier.fillMaxWidth()) { Text("Vider les routines") }
+                OutlinedButton(onClick={repo.clearModule("planner");plannerEntries.clear()},modifier=Modifier.fillMaxWidth()) { Text("Vider le planning") }
                 Button(onClick={confirmReset=true},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF9B3038))) { Text("Réinitialiser toute l'application") }
             }
         }
