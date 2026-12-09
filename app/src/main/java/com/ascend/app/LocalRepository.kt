@@ -15,6 +15,8 @@ data class Challenge(val id: Long, val title: String, val target: Int, val progr
 data class Progression(val xp: Int = 0, val coins: Int = 0)
 data class UserProfile(val displayName: String = "Mon profil", val username: String = "@ascender", val bio: String = "", val focus: String = "Équilibre personnel", val dailyTarget: Int = 3, val motto:String="", val preferredActivity:String="", val availability:String="", val preferredUnits:String="Métrique", val personalNotes:String="")
 data class StoreItem(val id: String, val category: String, val title: String, val description: String, val cost: Int, val symbol: String)
+data class NalaPreferences(val personality:String="Compagne bienveillante",val tone:String="Naturel et chaleureux",val greeting:String="Coucou ! Ça me fait plaisir de te retrouver.",val responseSpeed:Int=18,val showTyping:Boolean=true,val smallTalk:Boolean=true,val allowActions:Boolean=true,val customFallback:String="Je ne connais pas encore cette réponse.")
+
 data class RewardSettings(
     val habitXp: Int = 10, val habitCoins: Int = 2,
     val taskXp: Int = 5, val taskCoins: Int = 1,
@@ -25,7 +27,6 @@ data class RewardSettings(
 class LocalRepository(context: Context) {
     private val prefs = context.getSharedPreferences("ascend_local_v1", Context.MODE_PRIVATE)
     fun today() = LocalDate.now().toString()
-    fun nextId() = System.currentTimeMillis()
     private fun array(key: String): List<JSONObject> = try {
         val a = JSONArray(prefs.getString(key, "[]") ?: "[]")
         (0 until a.length()).mapNotNull { a.optJSONObject(it) }
@@ -137,6 +138,21 @@ class LocalRepository(context: Context) {
 
     fun challenges() = array("challenges").map { Challenge(it.getLong("id"),it.optString("title"),it.optInt("target",1).coerceAtLeast(1),it.optInt("progress").coerceAtLeast(0),it.optInt("rewardXp",50).coerceAtLeast(0),it.optInt("rewardCoins",10).coerceAtLeast(0),it.optString("description"),it.optString("category","Personnel"),it.optInt("durationDays",7),it.optString("unit","étapes")) }
     fun saveChallenges(v: List<Challenge>) = write("challenges",JSONArray().apply { v.forEach { put(JSONObject().put("id",it.id).put("title",it.title).put("target",it.target).put("progress",it.progress).put("rewardXp",it.rewardXp).put("rewardCoins",it.rewardCoins).put("description",it.description).put("category",it.category).put("durationDays",it.durationDays).put("unit",it.unit)) } })
+    fun nalaPreferences(): NalaPreferences {
+        val j=try { JSONObject(prefs.getString("nala_preferences","{}") ?: "{}") } catch (_:Exception) { JSONObject() }
+        val d=NalaPreferences()
+        return NalaPreferences(j.optString("personality",d.personality),j.optString("tone",d.tone),j.optString("greeting",d.greeting),j.optInt("responseSpeed",d.responseSpeed).coerceIn(1,80),j.optBoolean("showTyping",d.showTyping),j.optBoolean("smallTalk",d.smallTalk),j.optBoolean("allowActions",d.allowActions),j.optString("customFallback",d.customFallback))
+    }
+    fun saveNalaPreferences(v:NalaPreferences) {
+        prefs.edit().putString("nala_preferences",JSONObject().put("personality",v.personality.take(60)).put("tone",v.tone.take(60)).put("greeting",v.greeting.take(240)).put("responseSpeed",v.responseSpeed.coerceIn(1,80)).put("showTyping",v.showTyping).put("smallTalk",v.smallTalk).put("allowActions",v.allowActions).put("customFallback",v.customFallback.take(300)).toString()).apply()
+    }
+    @Synchronized fun nextId(): Long {
+        val now=System.currentTimeMillis()
+        val previous=prefs.getLong("last_generated_id",0L)
+        val next=maxOf(now,previous+1L)
+        prefs.edit().putLong("last_generated_id",next).apply()
+        return next
+    }
     fun themeName() = prefs.getString("theme_name","AMOLED bleu") ?: "AMOLED bleu"
     fun saveThemeName(value:String) { prefs.edit().putString("theme_name",value).apply() }
     fun homeWidgets(): Set<String> = prefs.getStringSet("home_widgets",setOf("summary","habits","tasks","goals","shortcuts"))?.toSet() ?: setOf("summary","habits","tasks","goals","shortcuts")
