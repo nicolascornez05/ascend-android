@@ -101,8 +101,9 @@ private fun AscendAppContent(repo: LocalRepository) {
         add(9 to ("Défis" to Icons.Filled.EmojiEvents))
         add(10 to ("Paramètres" to Icons.Filled.Tune))
         add(11 to ("Guide complet" to Icons.Filled.School))
-        if (BuildConfig.EXPERIMENTAL_BUILD) add(12 to ("Administration" to Icons.Filled.Settings))
-        add((if (BuildConfig.EXPERIMENTAL_BUILD) 13 else 12) to ("Boutique" to Icons.Filled.ShoppingCart))
+        add(12 to ("Nala" to Icons.Filled.Pets))
+        add(13 to ("Administration" to Icons.Filled.Settings))
+        add(14 to ("Boutique" to Icons.Filled.ShoppingCart))
     }
     val currentTitle = menuItems.firstOrNull { it.first == tab }?.second?.first ?: "ASCEND"
 
@@ -211,12 +212,10 @@ private fun AscendAppContent(repo: LocalRepository) {
                     9 -> ChallengesPage(Modifier.padding(pad), challengeItems, repo) { key, xp, coins -> grant(key, xp, coins); progression = repo.progression() }
                     10 -> SettingsPage(Modifier.padding(pad), repo, { AscendAccent.color = it }, { homeWidgets = it })
                     11 -> GuidePage(Modifier.padding(pad), BuildConfig.EXPERIMENTAL_BUILD) { destination -> tab = destination }
-                    else -> if (BuildConfig.EXPERIMENTAL_BUILD && tab == 12) {
-                        AdminPage(Modifier.padding(pad), habits, tasks, goals, sessions, routines, plannerEntries, challengeItems, repo, progression, rewards, profile,
-                            { profile = it; repo.saveProfile(it) }, { progression = repo.progression() }, { rewards = it; repo.saveRewards(it) })
-                    } else {
-                        ShopPage(Modifier.padding(pad), repo, progression, { progression = repo.progression() })
-                    }
+                    12 -> NalaPage(Modifier.padding(pad), progression, habits, tasks, goals, sessions, routines)
+                    13 -> AdminPage(Modifier.padding(pad), habits, tasks, goals, sessions, routines, plannerEntries, challengeItems, repo, progression, rewards, profile,
+                        { profile = it; repo.saveProfile(it) }, { progression = repo.progression() }, { rewards = it; repo.saveRewards(it) })
+                    else -> ShopPage(Modifier.padding(pad), repo, progression, { progression = repo.progression() })
                 }
             }
         }
