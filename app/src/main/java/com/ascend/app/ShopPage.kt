@@ -14,10 +14,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val ShopNight = Color(0xFF05070B)
-private val ShopPanel = Color(0xFF101A29)
-private val ShopBlue = Color(0xFF367BFF)
-private val ShopMuted = Color(0xFF8795A8)
+private val ShopNight = AscendTheme.background
+private val ShopPanel = AscendTheme.surface
+private val ShopBlue = AscendTheme.accent
+private val ShopMuted = AscendTheme.muted
 
 private val shopCatalog = listOf(
     StoreItem("avatar_lightning","Avatars","Éclair","Avatar affiché sur ta fiche de profil.",60,"ϟ"),
@@ -69,7 +69,7 @@ fun ShopPage(modifier: Modifier, repo: LocalRepository, progression: Progression
                 val isEquipped = equipped[product.category] == product.id
                 Card(colors=CardDefaults.cardColors(containerColor=ShopPanel), shape=RoundedCornerShape(21.dp)) {
                     Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment=Alignment.CenterVertically) {
-                        Box(Modifier.size(58.dp).background(Color(0xFF17345A), RoundedCornerShape(18.dp)), contentAlignment=Alignment.Center) {
+                        Box(Modifier.size(58.dp).background(AscendTheme.selected, RoundedCornerShape(18.dp)), contentAlignment=Alignment.Center) {
                             Text(product.symbol, color=ShopBlue, fontSize=24.sp, fontWeight=FontWeight.Bold)
                         }
                         Spacer(Modifier.width(12.dp))

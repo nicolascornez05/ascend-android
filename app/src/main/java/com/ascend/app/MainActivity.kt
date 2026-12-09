@@ -30,13 +30,13 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Locale
 
-private val Night = Color(0xFF05070B)
-private val Panel = Color(0xFF0D1420)
-private object AscendAccent { var color by mutableStateOf(Color(0xFF246BFF)) }
+private val Night get() = AscendTheme.background
+private val Panel get() = AscendTheme.surface
+private object AscendAccent { var color by mutableStateOf(AscendTheme.accent) }
 private val Blue: Color get() = AscendAccent.color
-private val Muted = Color(0xFF8795A8)
-private val White = Color(0xFFF4F7FF)
-private val Line = Color(0xFF1C2A3D)
+private val Muted get() = AscendTheme.muted
+private val White get() = AscendTheme.text
+private val Line get() = AscendTheme.outline
 
 private fun menuHint(index:Int):String = when(index) { 0->"Ton point de départ";1->"Bouge et renforce-toi";2->"Construis tes habitudes";3->"Une étape à la fois";4->"Garde le cap";5->"Ancre tes routines";6->"Organise tes journées";7->"Ton évolution";8->"Mesure tes progrès";9->"Relève des défis";10->"Personnalise ton espace";11->"Comprends ASCEND";12->"Ton compagnon";13->"Outils de gestion";else->"Récompenses et style" }
 
@@ -172,7 +172,7 @@ private fun AscendAppContent(repo: LocalRepository) {
                                     onClick={tab=index;scope.launch { drawerState.close() }},
                                     icon={Icon(item.second,contentDescription=null,modifier=Modifier.size(21.dp))},
                                     colors=NavigationDrawerItemDefaults.colors(
-                                        selectedContainerColor=Color(0xFF17345A),selectedIconColor=Blue,selectedTextColor=White,
+                                        selectedContainerColor=AscendTheme.selected,selectedIconColor=Blue,selectedTextColor=White,
                                         unselectedIconColor=Muted,unselectedTextColor=Muted
                                     ),
                                     shape=RoundedCornerShape(14.dp),
@@ -270,7 +270,7 @@ private fun Home(modifier: Modifier, habits: List<Habit>, tasks: List<TaskItem>,
         }
         if("summary" in widgets) item {
             Card(
-                colors=CardDefaults.cardColors(containerColor=Color(0xFF10233B)),
+                colors=CardDefaults.cardColors(containerColor=AscendTheme.hero),
                 shape=RoundedCornerShape(26.dp),
                 border=androidx.compose.foundation.BorderStroke(1.dp,Color(0xFF28558A))
             ) {
@@ -786,7 +786,7 @@ private fun disciplineIndex(habits: List<Habit>, tasks: List<TaskItem>, goals: L
 private fun ProgressionCard(progression: Progression, discipline: Int) {
     val level = progression.xp / 100 + 1
     val current = progression.xp % 100
-    Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF10233B)),shape=RoundedCornerShape(24.dp),border=androidx.compose.foundation.BorderStroke(1.dp,Color(0xFF28558A))) {
+    Card(colors=CardDefaults.cardColors(containerColor=AscendTheme.hero),shape=RoundedCornerShape(24.dp),border=androidx.compose.foundation.BorderStroke(1.dp,Color(0xFF28558A))) {
         Column(Modifier.fillMaxWidth().padding(18.dp),verticalArrangement=Arrangement.spacedBy(11.dp)) {
             Row(verticalAlignment=Alignment.CenterVertically) {
                 Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)) {

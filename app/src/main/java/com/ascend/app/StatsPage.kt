@@ -21,12 +21,12 @@ import java.time.format.DateTimeFormatter
 import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 
-private val StatsNight = Color(0xFF05070B)
-private val StatsPanel = Color(0xFF101A29)
-private val StatsBlue = Color(0xFF367BFF)
-private val StatsMuted = Color(0xFF8795A8)
-private val StatsWhite = Color(0xFFF4F7FF)
-private val StatsLine = Color(0xFF24364D)
+private val StatsNight = AscendTheme.background
+private val StatsPanel = AscendTheme.surface
+private val StatsBlue = AscendTheme.accent
+private val StatsMuted = AscendTheme.muted
+private val StatsWhite = AscendTheme.text
+private val StatsLine = AscendTheme.outline
 
 @Composable
 fun StatsPage(
@@ -167,7 +167,7 @@ fun StatsPage(
             items(sessions.sortedByDescending { it.date + it.id }.take(5), key={it.id}) { session ->
                 Card(colors=CardDefaults.cardColors(containerColor=StatsPanel), shape=RoundedCornerShape(18.dp)) {
                     Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment=Alignment.CenterVertically) {
-                        Box(Modifier.size(38.dp).background(Color(0xFF17345A),RoundedCornerShape(12.dp)), contentAlignment=Alignment.Center) {
+                        Box(Modifier.size(38.dp).background(AscendTheme.selected,RoundedCornerShape(12.dp)), contentAlignment=Alignment.Center) {
                             Icon(Icons.Filled.FitnessCenter, null, tint=StatsBlue)
                         }
                         Spacer(Modifier.width(10.dp))

@@ -21,12 +21,12 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.temporal.TemporalAdjusters
 
-private val PlannerNight = Color(0xFF05070B)
-private val PlannerPanel = Color(0xFF101A29)
-private val PlannerBlue = Color(0xFF367BFF)
-private val PlannerMuted = Color(0xFF8795A8)
-private val PlannerWhite = Color(0xFFF4F7FF)
-private val PlannerLine = Color(0xFF24364D)
+private val PlannerNight = AscendTheme.background
+private val PlannerPanel = AscendTheme.surface
+private val PlannerBlue = AscendTheme.accent
+private val PlannerMuted = AscendTheme.muted
+private val PlannerWhite = AscendTheme.text
+private val PlannerLine = AscendTheme.outline
 
 @Composable
 fun PlannerPage(modifier: Modifier, entries: MutableList<PlannerEntry>, repo: LocalRepository) {
@@ -80,7 +80,7 @@ fun PlannerPage(modifier: Modifier, entries: MutableList<PlannerEntry>, repo: Lo
                             Surface(
                                 onClick={selectedDate=day},
                                 modifier=Modifier.weight(1f),
-                                color=if(active) Color(0xFF17345A) else Color(0xFF0A101A),
+                                color=if(active) AscendTheme.selected else Color(0xFF0A101A),
                                 shape=RoundedCornerShape(16.dp),
                                 border=if(active) androidx.compose.foundation.BorderStroke(1.dp,PlannerBlue) else null
                             ) {
