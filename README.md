@@ -29,6 +29,13 @@
 - Le guide reste disponible après la première configuration.
 
 
+## Refonte V1 EXPÉRIMENTAL
+
+- Recomposition du tableau de bord d'accueil avec progression, discipline, indicateurs, habitudes, objectifs et priorités.
+- Harmonisation des écrans Sport, Habitudes, Tâches, Objectifs, Routines, Planning, Profil, Statistiques, Défis, Paramètres, Guide, Boutique et Administration.
+- Nouvelle maquette multi-écrans dans Canva et prototype interactif dans MagicPath.
+- Fonctionnalités et données locales conservées ; aucune dépendance réseau ajoutée.
+
 ## Identité visuelle V1 EXPÉRIMENTAL
 
 ## Nouvelle identité visuelle
