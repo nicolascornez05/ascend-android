@@ -190,7 +190,9 @@ fun NalaPage(
     NalaActionDraft("Découper le projet en premières étapes","task","Lister les actions indispensables"),
     NalaActionDraft("Identifier les ressources nécessaires","task","Préparer le matériel et les informations"),
     NalaActionDraft("Planifier une première session","planner","Démarrage du projet"),
-    NalaActionDraft("Créer une routine de suivi","routine","Faire un point régulier sur l'avancement")
+    NalaActionDraft("Créer une routine de suivi","routine","Faire un point régulier sur l'avancement"),
+    NalaActionDraft("Faire un point hebdomadaire","habit","Revoir les avancées une fois par semaine"),
+    NalaActionDraft("Lancer le premier défi du projet","challenge","Réaliser les premières étapes")
    )
   }
   pendingActions=plan
@@ -205,13 +207,15 @@ fun NalaPage(
   val projectId=repo.nextId()
   chosen.forEach { action ->
    when(action.type) {
-    "goal" -> { val item=Goal(repo.nextId(),projectTitle,1,0,description=action.detail,category="Projet",unit="étapes",motivation="Projet préparé avec Nala");goals.add(item) }
+    "goal" -> { val item=Goal(repo.nextId(),projectTitle,1,0,description=action.detail,category="Projet",unit="étapes",motivation="NALA_PROJECT:$projectId");goals.add(item) }
     "task" -> { val item=TaskItem(repo.nextId(),action.title,description=action.detail,category="Projet",priority="Normale",notes="Projet Nala #$projectId");tasks.add(item) }
     "routine" -> routines.add(Routine(repo.nextId(),action.title,daysMask=127,description=action.detail,category="Projet",durationMinutes=15))
     "planner" -> plannerEntries.add(PlannerEntry(repo.nextId(),action.title,repo.today(),"18:00",category="Projet",description=action.detail,priority="Normale"))
+    "habit" -> habits.add(Habit(repo.nextId(),action.title,description=action.detail,category="Projet",frequency="Hebdomadaire"))
+    "challenge" -> challenges.add(Challenge(repo.nextId(),action.title,1,0,50,10,action.detail,category="Projet",durationDays=7))
    }
   }
-  repo.saveGoals(goals.toList());repo.saveTasks(tasks.toList());repo.saveRoutines(routines.toList());repo.savePlannerEntries(plannerEntries.toList())
+  repo.saveGoals(goals.toList());repo.saveTasks(tasks.toList());repo.saveRoutines(routines.toList());repo.savePlannerEntries(plannerEntries.toList());repo.saveHabits(habits.toList());repo.saveChallenges(challenges.toList())
   pendingActions=emptyList();selectedActions.clear()
   reply("C'est créé ! J'ai ajouté les éléments sélectionnés dans tes modules Objectifs, Tâches, Routines et Planning. Tu peux les retrouver dans le menu ASCEND et les modifier comme les autres éléments.")
  }
@@ -224,7 +228,7 @@ fun NalaPage(
   val q=question.lowercase()
   when {
    listOf("supprime","supprimer","efface","effacer","enlève","enlever","delete").any{q.contains(it)} -> {
-    deleteTarget=question.substringAfterLast(" ").trim().ifBlank{"élément"}
+    deleteTarget=question.substringAfter("supprime",question.substringAfter("supprimer",question.substringAfter("efface",question.substringAfter("effacer",question)))).trim().removePrefix("moi ").removePrefix("le ").removePrefix("la ").removePrefix("les ").removePrefix("mon ").removePrefix("ma ").removePrefix("mes ").ifBlank{"élément"}
     deleteType=when {
      q.contains("habitude") -> "habitudes"
      q.contains("tâche") || q.contains("tache") -> "tâches"
@@ -325,15 +329,17 @@ fun NalaPage(
   onDismissRequest={showDeleteConfirm=false},
   containerColor=AscendTheme.surface,
   title={Text("Confirmer la suppression ?",color=AscendTheme.text)},
-  text={Text("Nala va supprimer les $deleteType. Cette action ne peut pas être annulée.",color=AscendTheme.muted)},
+  text={Text("Demande : $deleteTarget. Nala ne supprimera que les éléments dont le nom correspond. Pour vider un module, précise « toutes les tâches », « toutes les habitudes », etc. Cette action ne peut pas être annulée.",color=AscendTheme.muted)},
   confirmButton={TextButton(onClick={
+   val target=deleteTarget.orEmpty().lowercase()
+   val all=target.contains("tous") || target.contains("toutes") || target.contains("tout ")
    when(deleteType) {
-    "habitudes"->{habits.clear();repo.saveHabits(habits.toList())}
-    "tâches"->{tasks.clear();repo.saveTasks(tasks.toList())}
-    "objectifs et projets"->{goals.removeAll{it.category=="Projet" || it.category=="Personnel"};repo.saveGoals(goals.toList())}
-    "routines"->{routines.clear();repo.saveRoutines(routines.toList())}
-    "événements du planning"->{plannerEntries.clear();repo.savePlannerEntries(plannerEntries.toList())}
-    "défis"->{challenges.clear();repo.saveChallenges(challenges.toList())}
+    "habitudes"->{if(all) habits.clear() else habits.removeAll{it.title.lowercase().contains(target)};repo.saveHabits(habits.toList())}
+    "tâches"->{if(all) tasks.clear() else tasks.removeAll{it.title.lowercase().contains(target)};repo.saveTasks(tasks.toList())}
+    "objectifs et projets"->{if(all) goals.removeAll{it.category=="Projet"} else goals.removeAll{it.title.lowercase().contains(target) && it.category=="Projet"};repo.saveGoals(goals.toList());if(all) tasks.removeAll{it.category=="Projet"} else tasks.removeAll{it.category=="Projet" && it.notes.contains(target,ignoreCase=true)};repo.saveTasks(tasks.toList())}
+    "routines"->{if(all) routines.clear() else routines.removeAll{it.title.lowercase().contains(target)};repo.saveRoutines(routines.toList())}
+    "événements du planning"->{if(all) plannerEntries.clear() else plannerEntries.removeAll{it.title.lowercase().contains(target)};repo.savePlannerEntries(plannerEntries.toList())}
+    "défis"->{if(all) challenges.clear() else challenges.removeAll{it.title.lowercase().contains(target)};repo.saveChallenges(challenges.toList())}
    }
    showDeleteConfirm=false
    reply("C'est fait. Les éléments sélectionnés ont été supprimés du stockage local d'ASCEND.")
