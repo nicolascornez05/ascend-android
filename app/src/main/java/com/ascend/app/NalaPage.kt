@@ -161,6 +161,12 @@ fun NalaPage(
   val q=text.lowercase()
   val projectName=text.substringAfter("projet", "").trim().ifBlank { text.substringAfter("créer", "").trim().ifBlank { text.substringAfter("creer", "").trim() } }.take(50).ifBlank { "Mon nouveau projet" }
   val plan=when {
+   q.contains("habitude") -> listOf(NalaActionDraft("Créer l'habitude : "+text.substringAfter("habitude").trim().ifBlank{"Nouvelle habitude"},"habit","Nouvelle habitude à suivre régulièrement"))
+   q.contains("tâche") || q.contains("tache") -> listOf(NalaActionDraft(text.substringAfter("tâche",text.substringAfter("tache")).trim().ifBlank{"Nouvelle tâche"},"task","Tâche ajoutée depuis la discussion avec Nala"))
+   q.contains("objectif") -> listOf(NalaActionDraft(text.substringAfter("objectif").trim().ifBlank{"Nouvel objectif"},"goal","Objectif défini avec Nala"))
+   q.contains("routine") -> listOf(NalaActionDraft(text.substringAfter("routine").trim().ifBlank{"Nouvelle routine"},"routine","Routine créée avec Nala"))
+   q.contains("défi") || q.contains("defi") -> listOf(NalaActionDraft(text.substringAfter("défi",text.substringAfter("defi")).trim().ifBlank{"Nouveau défi"},"challenge","Défi proposé par Nala"))
+   q.contains("événement") || q.contains("evenement") || q.contains("planning") -> listOf(NalaActionDraft(text.substringAfter("planning").trim().ifBlank{"Nouvel événement"},"planner","Événement ajouté au planning"))
    listOf("sport","forme","muscle","courir","course").any{q.contains(it)} -> listOf(
     NalaActionDraft("Définir un objectif sportif","goal","Progression sportive sur 30 jours"),
     NalaActionDraft("Prévoir 3 séances adaptées","task","Planifier trois séances progressives"),
@@ -228,7 +234,7 @@ fun NalaPage(
   val q=question.lowercase()
   when {
    listOf("supprime","supprimer","efface","effacer","enlève","enlever","delete").any{q.contains(it)} -> {
-    deleteTarget=question.substringAfter("supprime",question.substringAfter("supprimer",question.substringAfter("efface",question.substringAfter("effacer",question)))).trim().removePrefix("moi ").removePrefix("le ").removePrefix("la ").removePrefix("les ").removePrefix("mon ").removePrefix("ma ").removePrefix("mes ").ifBlank{"élément"}
+    deleteTarget=question.substringAfter("supprime",question.substringAfter("supprimer",question.substringAfter("efface",question.substringAfter("effacer",question)))).trim().removePrefix("moi ").removePrefix("le ").removePrefix("la ").removePrefix("les ").removePrefix("mon ").removePrefix("ma ").removePrefix("mes ").removePrefix("tâche ").removePrefix("taches ").removePrefix("tâches ").removePrefix("habitude ").removePrefix("habitudes ").removePrefix("objectif ").removePrefix("objectifs ").removePrefix("projet ").removePrefix("routine ").removePrefix("routines ").removePrefix("défi ").removePrefix("défis ").ifBlank{"élément"}
     deleteType=when {
      q.contains("habitude") -> "habitudes"
      q.contains("tâche") || q.contains("tache") -> "tâches"
