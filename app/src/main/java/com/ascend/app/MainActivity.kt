@@ -38,7 +38,7 @@ private val Muted get() = AscendTheme.muted
 private val White get() = AscendTheme.text
 private val Line get() = AscendTheme.outline
 
-private fun menuHint(index:Int):String = when(index) { 0->"Ton point de départ";1->"Bouge et renforce-toi";2->"Construis tes habitudes";3->"Une étape à la fois";4->"Garde le cap";5->"Ancre tes routines";6->"Organise tes journées";7->"Ton évolution";8->"Mesure tes progrès";9->"Relève des défis";10->"Personnalise ton espace";11->"Comprends ASCEND";12->"Ton compagnon";13->"Outils de gestion";else->"Récompenses et style" }
+private fun menuHint(index:Int):String = when(index) { 0->"Ton point de départ";1->"Bouge et renforce-toi";2->"Construis tes habitudes";3->"Une étape à la fois";4->"Garde le cap";5->"Ancre tes routines";6->"Organise tes journées";7->"Ton évolution";8->"Mesure tes progrès";9->"Relève des défis";10->"Personnalise ton espace";11->"Comprends ASCEND";12->"Ton compagnon";else->"Récompenses et style" }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -121,8 +121,7 @@ private fun AscendAppContent(repo: LocalRepository) {
         add(10 to ("Paramètres" to Icons.Filled.Tune))
         add(11 to ("Guide complet" to Icons.Filled.School))
         add(12 to ("Nala" to Icons.Filled.Pets))
-        add(13 to ("Administration" to Icons.Filled.Settings))
-        add(14 to ("Boutique" to Icons.Filled.ShoppingCart))
+        add(13 to ("Boutique" to Icons.Filled.ShoppingCart))
     }
     val currentTitle = menuItems.firstOrNull { it.first == tab }?.second?.first ?: "ASCEND"
 
@@ -189,7 +188,7 @@ private fun AscendAppContent(repo: LocalRepository) {
                             Icon(Icons.Filled.Security,null,tint=Blue,modifier=Modifier.size(16.dp))
                             Spacer(Modifier.width(8.dp))
                             Text("100 % local · hors ligne",color=Muted,fontSize=10.sp,modifier=Modifier.weight(1f))
-                            Text(if(BuildConfig.EXPERIMENTAL_BUILD) "V1 EXPÉRIMENTAL" else "V1 STABLE",color=Blue,fontSize=9.sp,fontWeight=FontWeight.Bold)
+                            Text("V1 STABLE",color=Blue,fontSize=9.sp,fontWeight=FontWeight.Bold)
                         }
                     }
                 }
@@ -233,8 +232,6 @@ private fun AscendAppContent(repo: LocalRepository) {
                         10 -> SettingsPage(Modifier.padding(pad), repo, { AscendAccent.color = it }, { homeWidgets = it })
                         11 -> GuidePage(Modifier.padding(pad), BuildConfig.EXPERIMENTAL_BUILD) { destination -> tab = destination }
                         12 -> NalaPage(Modifier.padding(pad), progression, habits, tasks, goals, sessions, routines, plannerEntries, challengeItems, repo) { progression = repo.progression() }
-                        13 -> AdminPage(Modifier.padding(pad), habits, tasks, goals, sessions, routines, plannerEntries, challengeItems, repo, progression, rewards, profile,
-                            { profile = it; repo.saveProfile(it) }, { progression = repo.progression() }, { rewards = it; repo.saveRewards(it) })
                         else -> ShopPage(Modifier.padding(pad), repo, progression, { progression = repo.progression() })
                     }
                     if(tab != 12) NalaFloatingCompanion(
@@ -912,234 +909,6 @@ private fun ProfilePage(
         item { Text("Ton profil est privé et reste stocké sur ton appareil. Aucun compte en ligne n'est créé.",color=Muted,fontSize=10.sp) }
     }
 }
-
-@Composable
-private fun AdminPage(
-    modifier: Modifier,
-    habits: MutableList<Habit>,
-    tasks: MutableList<TaskItem>,
-    goals: MutableList<Goal>,
-    sessions: MutableList<SportSession>,
-    routines: MutableList<Routine>,
-    plannerEntries: MutableList<PlannerEntry>,
-    challenges: MutableList<Challenge>,
-    repo: LocalRepository,
-    progression: Progression,
-    rewards: RewardSettings,
-    profile: UserProfile,
-    onProfileChanged: (UserProfile)->Unit,
-    onProgressChanged: ()->Unit,
-    onRewardsChanged: (RewardSettings)->Unit
-) {
-    var xpAdjust by remember { mutableStateOf("0") }
-    var coinAdjust by remember { mutableStateOf("0") }
-    var habitXp by remember(rewards) { mutableStateOf(rewards.habitXp.toString()) }
-    var habitCoins by remember(rewards) { mutableStateOf(rewards.habitCoins.toString()) }
-    var taskXp by remember(rewards) { mutableStateOf(rewards.taskXp.toString()) }
-    var taskCoins by remember(rewards) { mutableStateOf(rewards.taskCoins.toString()) }
-    var goalXp by remember(rewards) { mutableStateOf(rewards.goalXp.toString()) }
-    var goalCoins by remember(rewards) { mutableStateOf(rewards.goalCoins.toString()) }
-    var sportXp by remember(rewards) { mutableStateOf(rewards.sportXpPerMinute.toString()) }
-    var sportCoins by remember(rewards) { mutableStateOf(rewards.sportCoinsPerTenMinutes.toString()) }
-    var confirmReset by remember { mutableStateOf(false) }
-    var showAdminPin by remember { mutableStateOf(false) }
-    var pendingAdminChange by remember { mutableStateOf("adjust") }
-    LazyColumn(modifier.fillMaxSize().background(Night),contentPadding=PaddingValues(18.dp),verticalArrangement=Arrangement.spacedBy(13.dp)) {
-        item {
-            Text("CENTRE D'ADMINISTRATION",color=Blue,fontSize=11.sp,fontWeight=FontWeight.Bold,letterSpacing=1.5.sp)
-            Text("Panneau admin",color=White,fontSize=25.sp,fontWeight=FontWeight.Bold)
-            Text("Gestion locale des modules, des récompenses et de la progression.",color=Muted,fontSize=12.sp)
-        }
-        item { ProgressionCard(progression, disciplineIndex(habits,tasks,goals,sessions,repo.today())) }
-        item {
-            AdminSection("Vue d'ensemble") {
-                Text("Habitudes : ${habits.size}   •   Tâches : ${tasks.size}",color=White)
-                Text("Objectifs : ${goals.size}   •   Séances : ${sessions.size}",color=White)
-                Text("Routines : ${routines.size}   •   Événements : ${plannerEntries.size}   •   Défis : ${challenges.size}",color=White)
-                Text("Niveau ${progression.xp/100+1}   •   XP ${progression.xp}   •   Pièces ${progression.coins}",color=Muted,fontSize=12.sp)
-            }
-        }
-        item {
-            var expandedBeta by remember { mutableStateOf(false) }
-            var selectedBeta by remember { mutableStateOf(repo.betaProfile()) }
-            AdminSection("Beta Profile · profils de test") {
-                Text("Change de persona pour vérifier les écrans et les réglages avec plusieurs cas d'usage.",color=Muted,fontSize=11.sp)
-                Box {
-                    OutlinedButton(onClick={expandedBeta=true},modifier=Modifier.fillMaxWidth()) { Text("Profil actif : $selectedBeta") }
-                    DropdownMenu(expanded=expandedBeta,onDismissRequest={expandedBeta=false}) {
-                        BetaProfiles.all.forEach { preset ->
-                            DropdownMenuItem(text={Column { Text(preset.name); Text(preset.description,fontSize=10.sp,color=Muted) }},onClick={selectedBeta=preset.name;expandedBeta=false})
-                        }
-                    }
-                }
-                var confirmBetaApply by remember { mutableStateOf(false) }
-                Button(onClick={confirmBetaApply=true},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Blue)) { Text("Appliquer ce profil de test") }
-                Text("L'application remplace les données de démonstration des modules par celles du profil choisi. Tes achats cosmétiques et ta progression XP restent conservés.",color=Muted,fontSize=10.sp)
-                if(confirmBetaApply) AlertDialog(
-                    onDismissRequest={confirmBetaApply=false},containerColor=Panel,
-                    title={Text("Appliquer le profil Beta ?",color=White)},
-                    text={Text("Les habitudes, tâches, objectifs, routines, planning, séances et défis actuels seront remplacés par des données de test.",color=Muted)},
-                    confirmButton={TextButton(onClick={
-                        val preset=BetaProfiles.all.firstOrNull{it.name==selectedBeta} ?: BetaProfiles.all.first()
-                        val seed=repo.nextId()
-                        val today=repo.today()
-                        val demoHabits=when(preset.name) {
-                            "Débutant" -> listOf(Habit(seed+1,"Boire 1,5 L d'eau"),Habit(seed+2,"Marcher 20 minutes"))
-                            "Sportif" -> listOf(Habit(seed+1,"Séance de renforcement"),Habit(seed+2,"Marche rapide"),Habit(seed+3,"Étirements"))
-                            "Organisé" -> listOf(Habit(seed+1,"Planifier la journée"),Habit(seed+2,"Préparer les priorités"))
-                            "Testeur complet" -> listOf(Habit(seed+1,"Hydratation"),Habit(seed+2,"Sport"),Habit(seed+3,"Lecture"),Habit(seed+4,"Sommeil régulier"))
-                            else -> emptyList()
-                        }
-                        val demoTasks=when(preset.name) {
-                            "Débutant" -> listOf(TaskItem(seed+11,"Faire une courte marche"),TaskItem(seed+12,"Préparer une bouteille d'eau"))
-                            "Sportif" -> listOf(TaskItem(seed+11,"Préparer la séance"),TaskItem(seed+12,"Faire 30 minutes de cardio"),TaskItem(seed+13,"Récupération et étirements"))
-                            "Organisé" -> listOf(TaskItem(seed+11,"Vérifier le planning"),TaskItem(seed+12,"Traiter la priorité du jour"),TaskItem(seed+13,"Préparer demain"))
-                            "Testeur complet" -> listOf(TaskItem(seed+11,"Tester les tâches"),TaskItem(seed+12,"Valider une habitude",true),TaskItem(seed+13,"Mettre à jour un objectif"))
-                            else -> emptyList()
-                        }
-                        val demoGoals=when(preset.name) {
-                            "Débutant" -> listOf(Goal(seed+21,"Installer une routine",7,2))
-                            "Sportif" -> listOf(Goal(seed+21,"Effectuer 12 séances",12,4),Goal(seed+22,"Courir 20 km",20,6))
-                            "Organisé" -> listOf(Goal(seed+21,"Planifier 5 journées",5,2))
-                            "Testeur complet" -> listOf(Goal(seed+21,"Compléter 10 habitudes",10,3),Goal(seed+22,"Réaliser 8 séances",8,2))
-                            else -> emptyList()
-                        }
-                        val demoRoutines=if(preset.name=="Organisé"||preset.name=="Testeur complet") listOf(Routine(seed+31,"Routine du matin",127)) else if(preset.name=="Sportif") listOf(Routine(seed+31,"Échauffement",127),Routine(seed+32,"Mobilité",127)) else emptyList()
-                        val demoPlanner=if(preset.name=="Organisé"||preset.name=="Testeur complet") listOf(PlannerEntry(seed+41,"Planification de la journée",today,"09:00","Événement de démonstration")) else if(preset.name=="Sportif") listOf(PlannerEntry(seed+41,"Séance de sport",today,"18:00","Entraînement de test")) else emptyList()
-                        val demoSessions=if(preset.name=="Sportif"||preset.name=="Testeur complet") listOf(SportSession(seed+51,"Marche",1800,120,today),SportSession(seed+52,"Course",1500,190,today)) else emptyList()
-                        val demoChallenges=if(preset.name=="Testeur complet") listOf(Challenge(seed+61,"Semaine régulière",7,3),Challenge(seed+62,"Bouger davantage",5,2)) else if(preset.name=="Sportif") listOf(Challenge(seed+61,"5 séances sportives",5,2)) else emptyList()
-                        habits.clear();habits.addAll(demoHabits);repo.saveHabits(demoHabits)
-                        tasks.clear();tasks.addAll(demoTasks);repo.saveTasks(demoTasks)
-                        goals.clear();goals.addAll(demoGoals);repo.saveGoals(demoGoals)
-                        routines.clear();routines.addAll(demoRoutines);repo.saveRoutines(demoRoutines)
-                        plannerEntries.clear();plannerEntries.addAll(demoPlanner);repo.savePlannerEntries(demoPlanner)
-                        sessions.clear();sessions.addAll(demoSessions);repo.saveSportSessions(demoSessions)
-                        challenges.clear();challenges.addAll(demoChallenges);repo.saveChallenges(demoChallenges)
-                        repo.saveBetaProfile(preset.name)
-                        onProfileChanged(UserProfile(preset.displayName,preset.username,preset.bio,preset.focus,preset.dailyTarget))
-                        repo.saveThemeName(if(preset.name=="Sportif") "Océan" else if(preset.name=="Testeur complet") "Violet" else "AMOLED bleu")
-                        repo.saveHomeWidgets(setOf("summary","habits","tasks","goals","shortcuts"))
-                        confirmBetaApply=false
-                    }){Text("Remplacer et appliquer")}},
-                    dismissButton={TextButton(onClick={confirmBetaApply=false}){Text("Annuler")}}
-                )
-            }
-        }
-        item {
-            AdminSection("Économie et progression") {
-                OutlinedTextField(xpAdjust,{xpAdjust=it.filter{c->c=='-'||c.isDigit()}},label={Text("Ajustement XP (+ ou -)")},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number),colors=fieldColors(),modifier=Modifier.fillMaxWidth())
-                OutlinedTextField(coinAdjust,{coinAdjust=it.filter{c->c=='-'||c.isDigit()}},label={Text("Ajustement pièces (+ ou -)")},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number),colors=fieldColors(),modifier=Modifier.fillMaxWidth())
-                Button(onClick={pendingAdminChange="adjust";showAdminPin=true},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Blue)) { Text("Appliquer l'ajustement · PIN requis") }
-                OutlinedButton(onClick={pendingAdminChange="reset";showAdminPin=true},modifier=Modifier.fillMaxWidth()) { Text("Réinitialiser XP et pièces · PIN requis") }
-            }
-        }
-        item {
-            AdminSection("Configuration des récompenses") {
-                RewardField("Habitude : XP",habitXp,{habitXp=it})
-                RewardField("Habitude : pièces",habitCoins,{habitCoins=it})
-                RewardField("Tâche terminée : XP",taskXp,{taskXp=it})
-                RewardField("Tâche terminée : pièces",taskCoins,{taskCoins=it})
-                RewardField("Étape d'objectif : XP",goalXp,{goalXp=it})
-                RewardField("Étape d'objectif : pièces",goalCoins,{goalCoins=it})
-                RewardField("Sport : XP par minute",sportXp,{sportXp=it})
-                RewardField("Sport : pièces par tranche de 10 min",sportCoins,{sportCoins=it})
-                Button(onClick={
-                    onRewardsChanged(RewardSettings(
-                        habitXp.toIntOrNull()?:0,habitCoins.toIntOrNull()?:0,
-                        taskXp.toIntOrNull()?:0,taskCoins.toIntOrNull()?:0,
-                        goalXp.toIntOrNull()?:0,goalCoins.toIntOrNull()?:0,
-                        sportXp.toIntOrNull()?:0,sportCoins.toIntOrNull()?:0
-                    ))
-                },modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Blue)) { Text("Enregistrer les récompenses") }
-            }
-        }
-        item {
-            AdminSection("Gestion des modules") {
-                Text("Habitudes",color=Blue,fontWeight=FontWeight.Bold)
-                if(habits.isEmpty()) Text("Aucune donnée",color=Muted)
-                habits.forEach { h -> AdminRow(h.title, "Supprimer") { habits.removeAll{it.id==h.id};repo.saveHabits(habits.toList()) } }
-                Divider(color=Line)
-                Text("Tâches",color=Blue,fontWeight=FontWeight.Bold)
-                if(tasks.isEmpty()) Text("Aucune donnée",color=Muted)
-                tasks.forEach { t -> AdminRow(t.title + if(t.done) " · terminée" else " · à faire", "Supprimer") { tasks.removeAll{it.id==t.id};repo.saveTasks(tasks.toList()) } }
-                Divider(color=Line)
-                Text("Objectifs",color=Blue,fontWeight=FontWeight.Bold)
-                if(goals.isEmpty()) Text("Aucune donnée",color=Muted)
-                goals.forEach { g -> AdminRow(g.title + " · ${g.progress}/${g.target}", "Supprimer") { goals.removeAll{it.id==g.id};repo.saveGoals(goals.toList()) } }
-                Divider(color=Line)
-                Text("Routines",color=Blue,fontWeight=FontWeight.Bold)
-                if(routines.isEmpty()) Text("Aucune donnée",color=Muted)
-                routines.forEach { r -> AdminRow(r.title, "Supprimer") { routines.removeAll{it.id==r.id};repo.saveRoutines(routines.toList()) } }
-                Divider(color=Line)
-                Text("Planning",color=Blue,fontWeight=FontWeight.Bold)
-                if(plannerEntries.isEmpty()) Text("Aucun événement",color=Muted)
-                plannerEntries.forEach { entry -> AdminRow(entry.title + " · " + entry.date, "Supprimer") {
-                    plannerEntries.removeAll { it.id==entry.id }; repo.savePlannerEntries(plannerEntries.toList())
-                } }
-                Divider(color=Line)
-                Divider(color=Line)
-                Text("Défis",color=Blue,fontWeight=FontWeight.Bold)
-                challenges.forEach { c -> AdminRow(c.title + " · ${c.progress}/${c.target}", "Supprimer") { challenges.removeAll{it.id==c.id};repo.saveChallenges(challenges.toList()) } }
-                Text("Séances sportives",color=Blue,fontWeight=FontWeight.Bold)
-                if(sessions.isEmpty()) Text("Aucune donnée",color=Muted)
-                sessions.forEach { s -> AdminRow(s.activity + " · " + formatDuration(s.durationSeconds), "Supprimer") { sessions.removeAll{it.id==s.id};repo.saveSportSessions(sessions.toList()) } }
-            }
-        }
-        item {
-            AdminSection("Maintenance") {
-                Text("Les actions ci-dessous modifient uniquement les données locales de cette installation.",color=Muted,fontSize=12.sp)
-                OutlinedButton(onClick={repo.clearModule("habits");habits.clear()},modifier=Modifier.fillMaxWidth()) { Text("Vider les habitudes") }
-                OutlinedButton(onClick={repo.clearModule("tasks");tasks.clear()},modifier=Modifier.fillMaxWidth()) { Text("Vider les tâches") }
-                OutlinedButton(onClick={repo.clearModule("goals");goals.clear()},modifier=Modifier.fillMaxWidth()) { Text("Vider les objectifs") }
-                OutlinedButton(onClick={repo.clearModule("sport");sessions.clear()},modifier=Modifier.fillMaxWidth()) { Text("Vider les séances sportives") }
-                OutlinedButton(onClick={repo.clearModule("routines");routines.clear()},modifier=Modifier.fillMaxWidth()) { Text("Vider les routines") }
-                OutlinedButton(onClick={repo.clearModule("planner");plannerEntries.clear()},modifier=Modifier.fillMaxWidth()) { Text("Vider le planning") }
-                OutlinedButton(onClick={repo.clearModule("challenges");challenges.clear()},modifier=Modifier.fillMaxWidth()) { Text("Vider les défis") }
-                Button(onClick={confirmReset=true},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF9B3038))) { Text("Réinitialiser toute l'application") }
-            }
-        }
-        item { Text("Panneau local sans compte ni serveur. Il n'est pas protégé par un PIN dans cette version.",color=Muted,fontSize=10.sp) }
-    }
-    if(showAdminPin) AscendPinDialog(title="Protection administration",onDismiss={showAdminPin=false},onVerified={
-        when(pendingAdminChange) {
-            "adjust" -> { repo.adjustProgression(xpAdjust.toIntOrNull()?:0,coinAdjust.toIntOrNull()?:0);xpAdjust="0";coinAdjust="0";onProgressChanged() }
-            "reset" -> { repo.resetProgression();onProgressChanged() }
-        }
-        showAdminPin=false
-    })
-    if(confirmReset) AlertDialog(
-        onDismissRequest={confirmReset=false},containerColor=Panel,
-        title={Text("Réinitialiser ASCEND ?",color=White)},
-        text={Text("Toutes les habitudes, tâches, objectifs, séances, XP, pièces et réglages seront effacés de cet appareil.",color=Muted)},
-        confirmButton={TextButton(onClick={
-            repo.resetAll();habits.clear();tasks.clear();goals.clear();sessions.clear();routines.clear();plannerEntries.clear();challenges.clear()
-            onProgressChanged();onRewardsChanged(RewardSettings());confirmReset=false
-        }){Text("Tout effacer",color=Color(0xFFFF6B72))}},
-        dismissButton={TextButton(onClick={confirmReset=false}){Text("Annuler",color=Muted)}}
-    )
-}
-
-@Composable
-private fun AdminSection(title: String, content: @Composable ColumnScope.()->Unit) {
-    Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp),modifier=Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(15.dp),verticalArrangement=Arrangement.spacedBy(9.dp)) {
-            Text(title,color=White,fontWeight=FontWeight.Bold,fontSize=16.sp)
-            content()
-        }
-    }
-}
-@Composable
-private fun RewardField(label: String,value: String,onValue: (String)->Unit) {
-    OutlinedTextField(value,onValue,modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text(label)},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number),colors=fieldColors())
-}
-@Composable
-private fun AdminRow(title: String,action: String,onClick: ()->Unit) {
-    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-        Text(title,color=White,fontSize=12.sp,modifier=Modifier.weight(1f))
-        TextButton(onClick=onClick) { Text(action,color=Color(0xFFFF777F),fontSize=11.sp) }
-    }
-}
-
 
 private fun habitStreak(habit: Habit): Int {
     val completed = habit.completionDates.toSet() + listOf(habit.completedOn).filter { it.isNotBlank() }
