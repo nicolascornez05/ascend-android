@@ -938,6 +938,8 @@ private fun AdminPage(
     var sportXp by remember(rewards) { mutableStateOf(rewards.sportXpPerMinute.toString()) }
     var sportCoins by remember(rewards) { mutableStateOf(rewards.sportCoinsPerTenMinutes.toString()) }
     var confirmReset by remember { mutableStateOf(false) }
+    var showAdminPin by remember { mutableStateOf(false) }
+    var pendingAdminChange by remember { mutableStateOf("adjust") }
     LazyColumn(modifier.fillMaxSize().background(Night),contentPadding=PaddingValues(18.dp),verticalArrangement=Arrangement.spacedBy(13.dp)) {
         item {
             Text("CENTRE D'ADMINISTRATION",color=Blue,fontSize=11.sp,fontWeight=FontWeight.Bold,letterSpacing=1.5.sp)
@@ -1023,11 +1025,8 @@ private fun AdminPage(
             AdminSection("Économie et progression") {
                 OutlinedTextField(xpAdjust,{xpAdjust=it.filter{c->c=='-'||c.isDigit()}},label={Text("Ajustement XP (+ ou -)")},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number),colors=fieldColors(),modifier=Modifier.fillMaxWidth())
                 OutlinedTextField(coinAdjust,{coinAdjust=it.filter{c->c=='-'||c.isDigit()}},label={Text("Ajustement pièces (+ ou -)")},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number),colors=fieldColors(),modifier=Modifier.fillMaxWidth())
-                Button(onClick={
-                    repo.adjustProgression(xpAdjust.toIntOrNull()?:0,coinAdjust.toIntOrNull()?:0)
-                    xpAdjust="0";coinAdjust="0";onProgressChanged()
-                },modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Blue)) { Text("Appliquer l'ajustement") }
-                OutlinedButton(onClick={repo.resetProgression();onProgressChanged()},modifier=Modifier.fillMaxWidth()) { Text("Réinitialiser XP, pièces et récompenses attribuées") }
+                Button(onClick={pendingAdminChange="adjust";showAdminPin=true},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Blue)) { Text("Appliquer l'ajustement · PIN requis") }
+                OutlinedButton(onClick={pendingAdminChange="reset";showAdminPin=true},modifier=Modifier.fillMaxWidth()) { Text("Réinitialiser XP et pièces · PIN requis") }
             }
         }
         item {
@@ -1097,6 +1096,13 @@ private fun AdminPage(
         }
         item { Text("Panneau local sans compte ni serveur. Il n'est pas protégé par un PIN dans cette version.",color=Muted,fontSize=10.sp) }
     }
+    if(showAdminPin) AscendPinDialog(title="Protection administration",onDismiss={showAdminPin=false},onVerified={
+        when(pendingAdminChange) {
+            "adjust" -> { repo.adjustProgression(xpAdjust.toIntOrNull()?:0,coinAdjust.toIntOrNull()?:0);xpAdjust="0";coinAdjust="0";onProgressChanged() }
+            "reset" -> { repo.resetProgression();onProgressChanged() }
+        }
+        showAdminPin=false
+    })
     if(confirmReset) AlertDialog(
         onDismissRequest={confirmReset=false},containerColor=Panel,
         title={Text("Réinitialiser ASCEND ?",color=White)},

@@ -430,7 +430,7 @@ private fun NalaDebugDialog(initial:NalaPreferences,onDismiss:()->Unit,onSave:(N
 }
 
 @Composable
-private fun AscendPinDialog(title:String,onDismiss:()->Unit,onVerified:()->Unit) {
+fun AscendPinDialog(title:String,onDismiss:()->Unit,onVerified:()->Unit) {
  var pin by remember { mutableStateOf("") }
  var error by remember { mutableStateOf(false) }
  AlertDialog(onDismissRequest=onDismiss,containerColor=AscendTheme.surface,title={Text(title,color=AscendTheme.text)},text={
