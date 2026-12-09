@@ -25,14 +25,12 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.13'
-      - name: Build experimental debug APK
-        run: gradle --no-daemon assembleDebug
       - name: Build stable release variant
         run: gradle --no-daemon assembleRelease
-      - name: Upload experimental APK
+      - name: Upload stable APK
         uses: actions/upload-artifact@v4
         with:
-          name: ASCEND-V1-EXPERIMENTAL-debug
-          path: app/build/outputs/apk/debug/*.apk
+          name: ASCEND-V1-STABLE
+          path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 14
