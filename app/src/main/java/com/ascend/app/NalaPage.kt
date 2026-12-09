@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Pets
+import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -86,95 +87,112 @@ fun NalaMascot(modifier: Modifier = Modifier, mood: Int = 0) {
     }
 }
 
+
+private data class NalaChatMessage(val fromUser:Boolean,val text:String,val typing:Boolean=false)
+
+private fun nalaAnswer(question:String,p:Progression,habits:Int,tasks:Int,goals:Int,sessions:Int,routines:Int):String {
+ val q=question.lowercase()
+ return when {
+  listOf("bonjour","salut","coucou","hello","hey").any{q.contains(it)} -> "Coucou ! Tu es au niveau " + (p.xp/100+1) + " avec " + p.xp + " XP. Qu'est-ce qu'on regarde ensemble ?"
+  listOf("xp","experience","expérience","point").any{q.contains(it)} -> "Tu gagnes de l'XP en validant tes habitudes, tâches, objectifs, routines et séances. Tu as actuellement " + p.xp + " XP. Chaque petite action compte."
+  listOf("niveau","level","prochain").any{q.contains(it)} -> "Tu es au niveau " + (p.xp/100+1) + ". Il te manque " + (100-(p.xp%100)) + " XP pour le prochain niveau."
+  listOf("piece","pièce","coin","boutique","acheter").any{q.contains(it)} -> "Tu as " + p.coins + " pièces ASCEND. Elles servent à débloquer des éléments cosmétiques dans la boutique. Aucun achat réel."
+  listOf("habitude","routine","discipline","régulier","regular").any{q.contains(it)} -> "Aujourd'hui, tu as validé " + habits + " habitude(s) et tu as " + routines + " routine(s). Choisis une action facile à répéter. La discipline se construit avec la régularité, pas la perfection."
+  listOf("tache","tâche","faire","priorité","priorite","retard").any{q.contains(it)} -> "Il te reste " + tasks + " tâche(s). Choisis celle qui aura le plus d'impact, puis consacre-lui 10 à 15 minutes."
+  listOf("objectif","but","projet").any{q.contains(it)} -> "Tu as " + goals + " objectif(s). Découpe le prochain en une petite étape concrète réalisable aujourd'hui."
+  listOf("sport","entrainement","entraînement","séance","seance","bouger").any{q.contains(it)} -> "Tu as enregistré " + sessions + " séance(s). Adapte l'effort à ton énergie et pense aussi à récupérer."
+  listOf("conseil","aujourd'hui","aujourdhui","quoi faire","aide").any{q.contains(it)} -> when { tasks>0 -> "Mon conseil : choisis une tâche parmi les " + tasks + " restantes et avance dessus pendant 15 minutes." ; habits==0 -> "Commence par une habitude simple aujourd'hui. Une seule action suffit." ; goals>0 -> "Tu as déjà validé " + habits + " habitude(s). Accorde un petit créneau à l'un de tes objectifs." ; else -> "Choisis une priorité réaliste et garde du temps pour souffler." }
+  listOf("progrès","progres","statistique","stats","évolution","evolution").any{q.contains(it)} -> "Ton aperçu : " + p.xp + " XP, niveau " + (p.xp/100+1) + ", " + p.coins + " pièces, " + habits + " habitude(s) validée(s), " + tasks + " tâche(s) en attente et " + sessions + " séance(s)."
+  listOf("fatigu","repos","pause","motivation","motivé","difficile","abandon").any{q.contains(it)} -> "Tu as le droit de ralentir. La constance ne signifie pas tout réussir chaque jour. Fais une petite chose si tu en as l'énergie, sinon récupère."
+  listOf("merci","super","bravo","cool").any{q.contains(it)} -> "Avec plaisir ! Je reste dans un coin si tu as besoin d'un conseil."
+  else -> "Je ne connais pas encore la réponse précise. Je peux t'aider sur l'XP, les niveaux, les pièces, les habitudes, les tâches, les objectifs, le sport, les statistiques ou la motivation. Essaie de reformuler avec l'un de ces sujets."
+ }
+}
+
 @Composable
-fun NalaPage(
-    modifier: Modifier = Modifier,
-    progression: Progression,
-    habits: List<Habit>,
-    tasks: List<TaskItem>,
-    goals: List<Goal>,
-    sessions: List<SportSession>,
-    routines: List<Routine>
-) {
-    val doneHabits = habits.count { it.completedOn == java.time.LocalDate.now().toString() }
-    val openTasks = tasks.count { !it.done }
-    val level = progression.xp / 100 + 1
-    val replies = remember {
-        listOf(
-            NalaReply("Comment gagner de l'XP ?") { _,_,_,_,_ -> "Tu gagnes de l'XP en validant tes habitudes, tes tâches, tes objectifs, tes routines et tes séances de sport. Chaque action réelle compte." },
-            NalaReply("Comment passer au niveau suivant ?") { p,_,_,_,_ -> "Tu es au niveau ${p.xp / 100 + 1}. Il te faut encore ${100 - (p.xp % 100)} XP pour atteindre le prochain niveau." },
-            NalaReply("Comment rester régulier ?") { _,h,_,_,_ -> if (h == 0) "Commence petit : choisis une seule habitude simple aujourd'hui. La régularité se construit progressivement." else "Tu as déjà validé $h habitude(s) aujourd'hui. Garde un objectif réaliste et évite de vouloir tout faire d'un coup." },
-            NalaReply("Que me conseilles-tu aujourd'hui ?") { _,h,t,g,s -> when { t > 0 -> "Tu as $t tâche(s) en attente. Choisis celle qui compte le plus et avance dessus pendant 15 minutes." ; h == 0 -> "Commence par une petite habitude. Une action simple suffit pour lancer ta journée." ; g > 0 -> "Tu avances déjà sur tes habitudes. Accorde maintenant un petit créneau à l'un de tes objectifs." ; else -> "Prends un moment pour planifier une action utile, puis pense aussi à récupérer. L'équilibre compte." } },
-            NalaReply("Comment fonctionnent les pièces ?") { p,_,_,_,_ -> "Tu possèdes ${p.coins} pièces. Elles se gagnent avec tes actions et servent à débloquer des éléments cosmétiques dans la boutique. Aucun achat réel." },
-            NalaReply("Où voir mes progrès ?") { _,_,_,_,_ -> "Ouvre Statistiques pour consulter ton activité, tes habitudes, tes séances et ta progression. Ton profil affiche aussi ton niveau et tes récompenses." },
-            NalaReply("Que faire si je manque une journée ?") { _,_,_,_,_ -> "Ce n'est pas grave. Tu n'as pas besoin d'être parfait. Reprends simplement avec une petite action, sans chercher à compenser à l'excès." },
-            NalaReply("Qui es-tu, Nala ?") { _,_,_,_,_ -> "Je suis Nala, ta petite mascotte ASCEND. Je peux répondre aux questions proposées, te rappeler comment utiliser l'application et t'encourager. Miaou !" }
-        )
+fun NalaPage(modifier:Modifier=Modifier,progression:Progression,habits:List<Habit>,tasks:List<TaskItem>,goals:List<Goal>,sessions:List<SportSession>,routines:List<Routine>) {
+ val doneHabits=habits.count{it.completedOn==java.time.LocalDate.now().toString()}
+ val openTasks=tasks.count{!it.done}
+ val messages=remember{androidx.compose.runtime.mutableStateListOf<NalaChatMessage>()}
+ var draft by remember{mutableStateOf("")}
+ var typingIndex by remember{mutableIntStateOf(-1)}
+ val listState=androidx.compose.foundation.lazy.rememberLazyListState()
+ fun sendMessage() {
+  val question=draft.trim()
+  if(question.isBlank() || typingIndex>=0) return
+  draft=""
+  messages.add(NalaChatMessage(true,question))
+  messages.add(NalaChatMessage(false,"",true))
+  typingIndex=messages.lastIndex
+ }
+ LaunchedEffect(messages.size,typingIndex) {
+  if(messages.isNotEmpty()) listState.animateScrollToItem(messages.lastIndex)
+  val index=typingIndex
+  if(index>=0 && index<messages.size) {
+   val answer=nalaAnswer(messages[index-1].text,progression,doneHabits,openTasks,goals.size,sessions.size,routines.size)
+   var shown=""
+   answer.forEach { ch ->
+    shown+=ch
+    messages[index]=NalaChatMessage(false,shown,true)
+    kotlinx.coroutines.delay(17)
+   }
+   messages[index]=NalaChatMessage(false,answer,false)
+   typingIndex=-1
+  }
+ }
+ Column(modifier.fillMaxSize().background(AscendTheme.background).imePadding()) {
+  Row(Modifier.fillMaxWidth().padding(horizontal=16.dp,vertical=10.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(11.dp)) {
+   NalaMascot(Modifier.size(54.dp),mood=1)
+   Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(2.dp)) {
+    Text("Nala",color=AscendTheme.text,fontSize=21.sp,fontWeight=FontWeight.Bold)
+    Text("Ton compagnon ASCEND · hors ligne",color=AscendTheme.muted,fontSize=10.sp)
+   }
+   Surface(color=AscendTheme.selected,shape=RoundedCornerShape(20.dp)) {
+    Text("Niv. " + (progression.xp/100+1),Modifier.padding(horizontal=11.dp,vertical=7.dp),color=AscendTheme.accent,fontSize=10.sp,fontWeight=FontWeight.Bold)
+   }
+  }
+  HorizontalDivider(color=AscendTheme.outline)
+  LazyColumn(Modifier.weight(1f).fillMaxWidth(),state=listState,contentPadding=PaddingValues(horizontal=15.dp,vertical=14.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+   item {
+    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.Start) {
+     Surface(color=AscendTheme.surface,shape=RoundedCornerShape(5.dp,18.dp,18.dp,18.dp),border=androidx.compose.foundation.BorderStroke(1.dp,AscendTheme.outline)) {
+      Column(Modifier.padding(13.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+       Text("Nala",color=Color(0xFFFFA1C8),fontSize=10.sp,fontWeight=FontWeight.Bold)
+       Text("Coucou ! Pose-moi une question sur ASCEND, tes habitudes ou ta progression. Je te répondrai avec les informations de ton application.",color=AscendTheme.text,fontSize=13.sp,lineHeight=19.sp)
+       Text("Tes données restent sur ton appareil.",color=AscendTheme.muted,fontSize=9.sp)
+      }
+     }
     }
-    var selected by remember { mutableStateOf<NalaReply?>(null) }
-    var showAnswer by remember { mutableStateOf(false) }
-    LazyColumn(
-        modifier.fillMaxSize().background(AscendTheme.background),
-        contentPadding = PaddingValues(18.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        item {
-            Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF101D30)),shape=RoundedCornerShape(26.dp)) {
-                Row(Modifier.fillMaxWidth().padding(16.dp),verticalAlignment=Alignment.CenterVertically) {
-                    NalaMascot(Modifier.size(132.dp), mood=if(doneHabits>0) 1 else 0)
-                    Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(6.dp)) {
-                        Text("TON COMPAGNON",color=Color(0xFF8EBBFF),fontSize=9.sp,fontWeight=FontWeight.Bold,letterSpacing=1.5.sp)
-                        Text("Nala",color=Color.White,fontSize=27.sp,fontWeight=FontWeight.ExtraBold)
-                        Text("Niveau $level · Toujours à tes côtés",color=Color(0xFFB4C2D5),fontSize=11.sp)
-                        Text(if(doneHabits>0) "Je suis fière de toi !" else "On avance à ton rythme.",color=Color(0xFFFFA1C8),fontSize=12.sp,fontWeight=FontWeight.SemiBold)
-                    }
-                }
-            }
-        }
-        item {
-            Card(colors=CardDefaults.cardColors(containerColor=AscendTheme.surface),shape=RoundedCornerShape(22.dp)) {
-                Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
-                    Text("Petit bilan du jour",color=Color.White,fontWeight=FontWeight.Bold,fontSize=16.sp)
-                    Text("$doneHabits habitude(s) validée(s) · $openTasks tâche(s) restante(s)",color=Color(0xFF9AA9BD),fontSize=12.sp)
-                    Text("${goals.size} objectif(s) · ${sessions.size} séance(s) enregistrée(s) · ${routines.size} routine(s)",color=Color(0xFF9AA9BD),fontSize=11.sp)
-                }
-            }
-        }
-        item {
-            Text("DISCUSSION AVEC NALA",color=Color(0xFF8EBBFF),fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.5.sp)
-            Text("Choisis une question. Nala répond à partir d'une bibliothèque de réponses intégrée, sans connexion Internet.",color=Color(0xFF9AA9BD),fontSize=11.sp)
-        }
-        item {
-            Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF111D2D)),shape=RoundedCornerShape(20.dp)) {
-                Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                    Text("Toi",color=Color(0xFF8EBBFF),fontWeight=FontWeight.Bold,fontSize=10.sp)
-                    Text(selected?.question ?: "Salut Nala ! Que peux-tu m'expliquer ?",color=Color.White,fontSize=13.sp)
-                    if(showAnswer && selected != null) {
-                        HorizontalDivider(color=Color(0xFF26364C))
-                        Row(verticalAlignment=Alignment.Top,horizontalArrangement=Arrangement.spacedBy(9.dp)) {
-                            NalaMascot(Modifier.size(48.dp))
-                            Column(verticalArrangement=Arrangement.spacedBy(4.dp)) {
-                                Text("Nala",color=Color(0xFFFFA1C8),fontWeight=FontWeight.Bold,fontSize=11.sp)
-                                Text(selected!!.answer(progression,doneHabits,openTasks,goals.size,sessions.size),color=Color(0xFFE4EAF4),fontSize=12.sp)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        items(replies) { reply ->
-            Surface(
-                modifier=Modifier.fillMaxWidth().clickable { selected=reply;showAnswer=true },
-                color=if(selected==reply) AscendTheme.selected else AscendTheme.surface,
-                shape=RoundedCornerShape(15.dp),
-                border=androidx.compose.foundation.BorderStroke(1.dp,Color(0xFF1C2A3D))
-            ) {
-                Row(Modifier.padding(horizontal=14.dp,vertical=13.dp),verticalAlignment=Alignment.CenterVertically) {
-                    Text(reply.question,color=Color.White,fontSize=12.sp,modifier=Modifier.weight(1f))
-                    Text("›",color=Color(0xFF79AAFF),fontSize=22.sp)
-                }
-            }
-        }
-        item { Text("Les réponses de Nala sont prédéfinies et limitées à ces sujets. Elle ne consulte pas Internet et ne remplace pas un professionnel.",color=Color(0xFF77869B),fontSize=10.sp) }
+   }
+   if(messages.isEmpty()) item {
+    Column(verticalArrangement=Arrangement.spacedBy(7.dp)) {
+     Text("ESSAIE PAR EXEMPLE",color=AscendTheme.muted,fontSize=9.sp,fontWeight=FontWeight.Bold,letterSpacing=1.2.sp)
+     Row(horizontalArrangement=Arrangement.spacedBy(7.dp)) {
+      listOf("Comment gagner de l'XP ?","Mes progrès","Un conseil").forEach { q ->
+       Surface(modifier=Modifier.clickable{draft=q},color=AscendTheme.selected,shape=RoundedCornerShape(18.dp),border=androidx.compose.foundation.BorderStroke(1.dp,AscendTheme.outline)) {
+        Text(q,Modifier.padding(horizontal=10.dp,vertical=9.dp),color=AscendTheme.text,fontSize=10.sp)
+       }
+      }
+     }
     }
+   }
+   items(messages.size) { i ->
+    val msg=messages[i]
+    Row(Modifier.fillMaxWidth(),horizontalArrangement=if(msg.fromUser) Arrangement.End else Arrangement.Start,verticalAlignment=Alignment.Bottom) {
+     if(!msg.fromUser) NalaMascot(Modifier.size(34.dp),mood=1)
+     Surface(color=if(msg.fromUser) AscendTheme.selected else AscendTheme.surface,shape=if(msg.fromUser) RoundedCornerShape(18.dp,5.dp,18.dp,18.dp) else RoundedCornerShape(5.dp,18.dp,18.dp,18.dp),border=androidx.compose.foundation.BorderStroke(1.dp,AscendTheme.outline),modifier=Modifier.widthIn(max=300.dp)) {
+      Text(msg.text+(if(msg.typing) " ▍" else ""),Modifier.padding(horizontal=13.dp,vertical=11.dp),color=AscendTheme.text,fontSize=13.sp,lineHeight=19.sp)
+     }
+    }
+   }
+  }
+  Surface(color=AscendTheme.surface,tonalElevation=3.dp) {
+   Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal=12.dp,vertical=9.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+    TextField(value=draft,onValueChange={draft=it},modifier=Modifier.weight(1f),placeholder={Text("Écris à Nala...",color=AscendTheme.muted,fontSize=13.sp)},shape=RoundedCornerShape(24.dp),singleLine=true,enabled=typingIndex<0,colors=TextFieldDefaults.colors(focusedContainerColor=AscendTheme.background,unfocusedContainerColor=AscendTheme.background,disabledContainerColor=AscendTheme.background,focusedTextColor=AscendTheme.text,unfocusedTextColor=AscendTheme.text,cursorColor=AscendTheme.accent,focusedIndicatorColor=Color.Transparent,unfocusedIndicatorColor=Color.Transparent))
+    IconButton(onClick={sendMessage()},enabled=draft.isNotBlank() && typingIndex<0,modifier=Modifier.size(48.dp).background(if(draft.isNotBlank() && typingIndex<0) AscendTheme.accent else AscendTheme.outline,RoundedCornerShape(50))) {
+     Icon(Icons.Filled.Send,contentDescription="Envoyer",tint=Color.White)
+    }
+   }
+  }
+ }
 }
