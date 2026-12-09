@@ -33,17 +33,17 @@ fun SettingsPage(modifier: Modifier, repo: LocalRepository, onAccentChanged:(Col
     var confirmFactoryReset by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val themes=listOf("AMOLED bleu","Minuit","Clair","Océan","Forêt","Violet")
-    Column(modifier.fillMaxSize().background(Color(0xFF05070C)).verticalScroll(rememberScrollState()).padding(18.dp)) {
-        Text("PERSONNALISATION",color=Color(0xFF3987FF),fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.4.sp)
-        Text("Paramètres",color=Color.White,fontSize=27.sp,fontWeight=FontWeight.Bold)
-        Text("Apparence, tableau de bord et sauvegarde locale.",color=Color(0xFF929EAF),fontSize=12.sp)
+    Column(modifier.fillMaxSize().background(AscendTheme.background).verticalScroll(rememberScrollState()).padding(18.dp)) {
+        Text("PERSONNALISATION",color=AscendTheme.accent,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.4.sp)
+        Text("Paramètres",color=AscendTheme.text,fontSize=27.sp,fontWeight=FontWeight.Bold)
+        Text("Apparence, tableau de bord et sauvegarde locale.",color=AscendTheme.muted,fontSize=12.sp)
         Spacer(Modifier.height(14.dp))
-        Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF111722)),shape=RoundedCornerShape(18.dp)) {
+        Card(colors=CardDefaults.cardColors(containerColor=AscendTheme.surface),shape=RoundedCornerShape(18.dp)) {
             Column(Modifier.fillMaxWidth().padding(15.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
-                Row { Icon(Icons.Filled.Palette,null,tint=Color(0xFF3987FF)); Spacer(Modifier.width(8.dp)); Text("Thème et couleur",color=Color.White,fontWeight=FontWeight.Bold) }
+                Row { Icon(Icons.Filled.Palette,null,tint=AscendTheme.accent); Spacer(Modifier.width(8.dp)); Text("Thème et couleur",color=Color.White,fontWeight=FontWeight.Bold) }
                 Box {
                     OutlinedButton(onClick={themeMenu=true},modifier=Modifier.fillMaxWidth()) {
-                        Box(Modifier.size(18.dp).background(themes.firstOrNull{it.first==theme}?.second ?: Color(0xFF3987FF),RoundedCornerShape(50)))
+                        Box(Modifier.size(18.dp).background(themeSwatch(theme),RoundedCornerShape(50)))
                         Spacer(Modifier.width(10.dp))
                         Text("Thème : $theme",modifier=Modifier.weight(1f))
                         Icon(Icons.Filled.ExpandMore,null)
@@ -55,8 +55,8 @@ fun SettingsPage(modifier: Modifier, repo: LocalRepository, onAccentChanged:(Col
                                     Box(Modifier.size(18.dp).background(themeSwatch(name),RoundedCornerShape(50)))
                                     Text(name)
                                 }},
-                                trailingIcon={if(theme==name) Icon(Icons.Filled.Check,null,tint=Color(0xFF3987FF))},
-                                onClick={theme=name;repo.saveThemeName(name);onAccentChanged(color);themeMenu=false}
+                                trailingIcon={if(theme==name) Icon(Icons.Filled.Check,null,tint=AscendTheme.accent)},
+                                onClick={theme=name;repo.saveThemeName(name);AscendTheme.apply(name);onAccentChanged(AscendTheme.accent);themeMenu=false}
                             )
                         }
                     }
