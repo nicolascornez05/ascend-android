@@ -22,11 +22,11 @@ import java.time.format.DateTimeFormatter
 import java.time.temporal.TemporalAdjusters
 
 private val PlannerNight = Color(0xFF05070B)
-private val PlannerPanel = Color(0xFF0D1420)
-private val PlannerBlue = Color(0xFF246BFF)
+private val PlannerPanel = Color(0xFF101A29)
+private val PlannerBlue = Color(0xFF367BFF)
 private val PlannerMuted = Color(0xFF8795A8)
 private val PlannerWhite = Color(0xFFF4F7FF)
-private val PlannerLine = Color(0xFF1C2A3D)
+private val PlannerLine = Color(0xFF24364D)
 
 @Composable
 fun PlannerPage(modifier: Modifier, entries: MutableList<PlannerEntry>, repo: LocalRepository) {
@@ -53,7 +53,7 @@ fun PlannerPage(modifier: Modifier, entries: MutableList<PlannerEntry>, repo: Lo
             Text("Prépare ta semaine et garde tes rendez-vous au même endroit.",color=PlannerMuted,fontSize=12.sp)
         }
         item {
-            Card(colors=CardDefaults.cardColors(containerColor=PlannerPanel),shape=RoundedCornerShape(20.dp)) {
+            Card(colors=CardDefaults.cardColors(containerColor=PlannerPanel),shape=RoundedCornerShape(24.dp)) {
                 Column(Modifier.fillMaxWidth().padding(15.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
                     Row(verticalAlignment=Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
@@ -81,7 +81,7 @@ fun PlannerPage(modifier: Modifier, entries: MutableList<PlannerEntry>, repo: Lo
                                 onClick={selectedDate=day},
                                 modifier=Modifier.weight(1f),
                                 color=if(active) Color(0xFF17345A) else Color(0xFF0A101A),
-                                shape=RoundedCornerShape(12.dp),
+                                shape=RoundedCornerShape(16.dp),
                                 border=if(active) androidx.compose.foundation.BorderStroke(1.dp,PlannerBlue) else null
                             ) {
                                 Column(Modifier.padding(vertical=9.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(4.dp)) {
@@ -112,7 +112,7 @@ fun PlannerPage(modifier: Modifier, entries: MutableList<PlannerEntry>, repo: Lo
         }
         if(selectedEntries.isEmpty()) {
             item {
-                Card(colors=CardDefaults.cardColors(containerColor=PlannerPanel),shape=RoundedCornerShape(18.dp)) {
+                Card(colors=CardDefaults.cardColors(containerColor=PlannerPanel),shape=RoundedCornerShape(21.dp)) {
                     Column(Modifier.fillMaxWidth().padding(20.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(7.dp)) {
                         Icon(Icons.Filled.EventNote,null,tint=PlannerBlue,modifier=Modifier.size(28.dp))
                         Text("Journée libre",color=PlannerWhite,fontWeight=FontWeight.SemiBold)
