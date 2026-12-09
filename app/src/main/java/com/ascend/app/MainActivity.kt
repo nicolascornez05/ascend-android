@@ -216,7 +216,7 @@ private fun AscendAppContent(repo: LocalRepository) {
                         10 -> SettingsPage(Modifier.padding(pad), repo, { AscendAccent.color = it }, { homeWidgets = it })
                         11 -> GuidePage(Modifier.padding(pad), BuildConfig.EXPERIMENTAL_BUILD) { destination -> tab = destination }
                         12 -> NalaPage(Modifier.padding(pad), progression, habits, tasks, goals, sessions, routines)
-                        13 -> AdminPage(Modifier.padding(pad), habits, tasks, goals, sessions, plannerEntries, challengeItems, repo, progression, rewards, profile,
+                        13 -> AdminPage(Modifier.padding(pad), habits, tasks, goals, sessions, routines, plannerEntries, challengeItems, repo, progression, rewards, profile,
                             { profile = it; repo.saveProfile(it) }, { progression = repo.progression() }, { rewards = it; repo.saveRewards(it) })
                         else -> ShopPage(Modifier.padding(pad), repo, progression, { progression = repo.progression() })
                     }
