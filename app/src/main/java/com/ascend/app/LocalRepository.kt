@@ -181,5 +181,10 @@ class LocalRepository(context: Context) {
         } catch (_:Exception) { false }
     }
 
+    fun shouldShowFirstLaunch(): Boolean = !prefs.getBoolean("first_launch_complete",false) &&
+        prefs.all.keys.none { it != "first_launch_complete" }
+
+    fun completeFirstLaunch() { prefs.edit().putBoolean("first_launch_complete",true).apply() }
+
     fun resetAll() { prefs.edit().clear().apply() }
 }

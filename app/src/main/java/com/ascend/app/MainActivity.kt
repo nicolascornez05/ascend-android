@@ -50,7 +50,13 @@ private fun AscendApp(repo: LocalRepository) {
         repeat(100) { index -> delay(50); loadProgress = (index + 1) / 100f }
         loading = false
     }
-    if (loading) AscendLoadingScreen(loadProgress) else AscendAppContent(repo)
+    var onboarding by remember { mutableStateOf(repo.shouldShowFirstLaunch()) }
+    if (loading) AscendLoadingScreen(loadProgress)
+    else if (onboarding) FirstLaunchSetup(
+        initialProfile=repo.profile(),
+        onComplete={ profile,theme -> repo.saveProfile(profile);repo.saveThemeName(theme);repo.completeFirstLaunch();onboarding=false }
+    )
+    else AscendAppContent(repo)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -94,8 +100,9 @@ private fun AscendAppContent(repo: LocalRepository) {
         add(8 to ("Statistiques" to Icons.Filled.Insights))
         add(9 to ("Défis" to Icons.Filled.EmojiEvents))
         add(10 to ("Paramètres" to Icons.Filled.Tune))
-        if (BuildConfig.EXPERIMENTAL_BUILD) add(11 to ("Administration" to Icons.Filled.Settings))
-        add((if (BuildConfig.EXPERIMENTAL_BUILD) 12 else 11) to ("Boutique" to Icons.Filled.ShoppingCart))
+        add(11 to ("Guide complet" to Icons.Filled.School))
+        if (BuildConfig.EXPERIMENTAL_BUILD) add(12 to ("Administration" to Icons.Filled.Settings))
+        add((if (BuildConfig.EXPERIMENTAL_BUILD) 13 else 12) to ("Boutique" to Icons.Filled.ShoppingCart))
     }
     val currentTitle = menuItems.firstOrNull { it.first == tab }?.second?.first ?: "ASCEND"
 
@@ -159,7 +166,7 @@ private fun AscendAppContent(repo: LocalRepository) {
                             Icon(Icons.Filled.Security,null,tint=Blue,modifier=Modifier.size(16.dp))
                             Spacer(Modifier.width(8.dp))
                             Text("100 % local · hors ligne",color=Muted,fontSize=10.sp,modifier=Modifier.weight(1f))
-                            Text(if(BuildConfig.EXPERIMENTAL_BUILD) "BETA 0.13" else "0.13 STABLE",color=Blue,fontSize=9.sp,fontWeight=FontWeight.Bold)
+                            Text(if(BuildConfig.EXPERIMENTAL_BUILD) "BETA 0.15" else "0.15 STABLE",color=Blue,fontSize=9.sp,fontWeight=FontWeight.Bold)
                         }
                     }
                 }
@@ -200,7 +207,8 @@ private fun AscendAppContent(repo: LocalRepository) {
                     8 -> StatsPage(Modifier.padding(pad), habits, tasks, goals, sessions, routines, plannerEntries, progression, profile.dailyTarget)
                     9 -> ChallengesPage(Modifier.padding(pad), challengeItems, repo) { key, xp, coins -> grant(key, xp, coins); progression = repo.progression() }
                     10 -> SettingsPage(Modifier.padding(pad), repo, { AscendAccent.color = it }, { homeWidgets = it })
-                    else -> if (BuildConfig.EXPERIMENTAL_BUILD && tab == 11) {
+                    11 -> GuidePage(Modifier.padding(pad), BuildConfig.EXPERIMENTAL_BUILD) { destination -> tab = destination }
+                    else -> if (BuildConfig.EXPERIMENTAL_BUILD && tab == 12) {
                         AdminPage(Modifier.padding(pad), habits, tasks, goals, sessions, routines, plannerEntries, challengeItems, repo, progression, rewards, profile,
                             { profile = it; repo.saveProfile(it) }, { progression = repo.progression() }, { rewards = it; repo.saveRewards(it) })
                     } else {

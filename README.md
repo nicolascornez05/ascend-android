@@ -17,3 +17,13 @@
 - Android 14 minimum, Kotlin et Jetpack Compose.
 - Aucun abonnement, achat intégré ou paiement réel.
 - Le panneau Admin reste réservé à la version expérimentale.
+
+
+## V0.15 — première configuration et tutoriel intégré
+- Assistant de première utilisation en cinq étapes : présentation, profil, priorités, rythme et préférences visuelles, récapitulatif.
+- Le profil et le thème sont enregistrés localement à la fin de la configuration.
+- Les installations existantes ne sont pas renvoyées dans l'assistant lors de la mise à jour.
+- Nouveau guide complet accessible depuis le menu latéral.
+- Explications des rubriques, de la navigation, de la progression, de la boutique et des données locales.
+- Raccourcis depuis le guide pour ouvrir directement les catégories concernées.
+- Le guide reste disponible après la première configuration.
