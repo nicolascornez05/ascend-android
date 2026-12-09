@@ -208,7 +208,7 @@ fun NalaPage(
   chosen.forEach { action ->
    when(action.type) {
     "goal" -> { val item=Goal(repo.nextId(),projectTitle,1,0,description=action.detail,category="Projet",unit="étapes",motivation="NALA_PROJECT:$projectId");goals.add(item) }
-    "task" -> { val item=TaskItem(repo.nextId(),action.title,description=action.detail,category="Projet",priority="Normale",notes="Projet Nala #$projectId");tasks.add(item) }
+    "task" -> { val item=TaskItem(repo.nextId(),action.title,description=action.detail,category="Projet",priority="Normale",notes="NALA_PROJECT:$projectId:$projectTitle");tasks.add(item) }
     "routine" -> routines.add(Routine(repo.nextId(),action.title,daysMask=127,description=action.detail,category="Projet",durationMinutes=15))
     "planner" -> plannerEntries.add(PlannerEntry(repo.nextId(),action.title,repo.today(),"18:00",category="Projet",description=action.detail,priority="Normale"))
     "habit" -> habits.add(Habit(repo.nextId(),action.title,description=action.detail,category="Projet",frequency="Hebdomadaire"))
