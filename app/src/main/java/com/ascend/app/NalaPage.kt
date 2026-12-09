@@ -16,6 +16,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Pets
 import androidx.compose.material.icons.filled.Send
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -90,22 +93,33 @@ fun NalaMascot(modifier: Modifier = Modifier, mood: Int = 0) {
 
 private data class NalaChatMessage(val fromUser:Boolean,val text:String,val typing:Boolean=false)
 
-private fun nalaAnswer(question:String,p:Progression,habits:Int,tasks:Int,goals:Int,sessions:Int,routines:Int):String {
- val q=question.lowercase()
+private fun nalaAnswer(question:String,p:Progression,habits:Int,tasks:Int,goals:Int,sessions:Int,routines:Int,previous:String):String {
+ val q=question.lowercase().trim()
+ val greeting=listOf("bonjour","salut","coucou","hello","hey","yo").any{q==it || q.startsWith("$it ")}
  return when {
-  listOf("bonjour","salut","coucou","hello","hey").any{q.contains(it)} -> "Coucou ! Tu es au niveau " + (p.xp/100+1) + " avec " + p.xp + " XP. Qu'est-ce qu'on regarde ensemble ?"
-  listOf("xp","experience","expérience","point").any{q.contains(it)} -> "Tu gagnes de l'XP en validant tes habitudes, tâches, objectifs, routines et séances. Tu as actuellement " + p.xp + " XP. Chaque petite action compte."
-  listOf("niveau","level","prochain").any{q.contains(it)} -> "Tu es au niveau " + (p.xp/100+1) + ". Il te manque " + (100-(p.xp%100)) + " XP pour le prochain niveau."
-  listOf("piece","pièce","coin","boutique","acheter").any{q.contains(it)} -> "Tu as " + p.coins + " pièces ASCEND. Elles servent à débloquer des éléments cosmétiques dans la boutique. Aucun achat réel."
-  listOf("habitude","routine","discipline","régulier","regular").any{q.contains(it)} -> "Aujourd'hui, tu as validé " + habits + " habitude(s) et tu as " + routines + " routine(s). Choisis une action facile à répéter. La discipline se construit avec la régularité, pas la perfection."
-  listOf("tache","tâche","faire","priorité","priorite","retard").any{q.contains(it)} -> "Il te reste " + tasks + " tâche(s). Choisis celle qui aura le plus d'impact, puis consacre-lui 10 à 15 minutes."
-  listOf("objectif","but","projet").any{q.contains(it)} -> "Tu as " + goals + " objectif(s). Découpe le prochain en une petite étape concrète réalisable aujourd'hui."
-  listOf("sport","entrainement","entraînement","séance","seance","bouger").any{q.contains(it)} -> "Tu as enregistré " + sessions + " séance(s). Adapte l'effort à ton énergie et pense aussi à récupérer."
-  listOf("conseil","aujourd'hui","aujourdhui","quoi faire","aide").any{q.contains(it)} -> when { tasks>0 -> "Mon conseil : choisis une tâche parmi les " + tasks + " restantes et avance dessus pendant 15 minutes." ; habits==0 -> "Commence par une habitude simple aujourd'hui. Une seule action suffit." ; goals>0 -> "Tu as déjà validé " + habits + " habitude(s). Accorde un petit créneau à l'un de tes objectifs." ; else -> "Choisis une priorité réaliste et garde du temps pour souffler." }
-  listOf("progrès","progres","statistique","stats","évolution","evolution").any{q.contains(it)} -> "Ton aperçu : " + p.xp + " XP, niveau " + (p.xp/100+1) + ", " + p.coins + " pièces, " + habits + " habitude(s) validée(s), " + tasks + " tâche(s) en attente et " + sessions + " séance(s)."
-  listOf("fatigu","repos","pause","motivation","motivé","difficile","abandon").any{q.contains(it)} -> "Tu as le droit de ralentir. La constance ne signifie pas tout réussir chaque jour. Fais une petite chose si tu en as l'énergie, sinon récupère."
-  listOf("merci","super","bravo","cool").any{q.contains(it)} -> "Avec plaisir ! Je reste dans un coin si tu as besoin d'un conseil."
-  else -> "Je ne connais pas encore la réponse précise. Je peux t'aider sur l'XP, les niveaux, les pièces, les habitudes, les tâches, les objectifs, le sport, les statistiques ou la motivation. Essaie de reformuler avec l'un de ces sujets."
+  greeting -> "Coucou ! Ça me fait plaisir de te retrouver. Comment tu vas aujourd'hui ?"
+  listOf("ça va","ca va","comment vas-tu","comment tu vas","tu vas bien").any{q.contains(it)} -> "Moi, je suis toujours prête à discuter avec toi ! Mais surtout, comment toi tu te sens aujourd'hui ? Bonne journée, journée compliquée, ou un peu des deux ?"
+  listOf("tu fais quoi","que fais-tu","tu fais quoi de beau","quoi de neuf chez toi").any{q.contains(it)} -> "Je suis tranquillement avec toi, prête à écouter tes histoires ou à t'aider dans ASCEND. Et toi, qu'est-ce que tu fais en ce moment ?"
+  listOf("qui es-tu","tu es qui","parle de toi","présente-toi").any{q.contains(it)} -> "Je suis Nala, ta petite compagne dans ASCEND. Je suis inspirée de ton chat : j'aime les petites victoires, les discussions et les pauses câlins imaginaires. Je fonctionne hors ligne avec des réponses intégrées."
+  listOf("raconter ma vie","raconter ma journée","j'ai besoin de parler","besoin de parler","je veux parler","écoute-moi","ecoute-moi","je peux te raconter").any{q.contains(it)} -> "Bien sûr. Prends ton temps, je t'écoute. Tu peux me raconter ce qui s'est passé, ce qui te préoccupe ou simplement ce que tu as en tête. Qu'est-ce qui t'a marqué aujourd'hui ?"
+  listOf("ça ne va pas","ca ne va pas","je vais mal","pas bien","triste","j'en ai marre","je suis seul","je me sens seul").any{q.contains(it)} -> "Je suis désolée que tu traverses ça. Tu peux m'en parler sans devoir tout expliquer parfaitement. Qu'est-ce qui te pèse le plus en ce moment ?"
+  listOf("stress","angoissé","angoisse","inquiet","inquiète","pression").any{q.contains(it)} -> "Ça peut être lourd de garder tout ça pour soi. On peut prendre les choses une par une. Qu'est-ce qui te stresse le plus : quelque chose qui vient d'arriver ou quelque chose que tu anticipes ?"
+  listOf("content","heureux","heureuse","bonne nouvelle","ça s'est bien passé","ca s'est bien passe").any{q.contains(it)} -> "Oh, ça fait plaisir à lire ! Raconte-moi, qu'est-ce qui s'est passé ?"
+  listOf("fatigué","fatigue","épuisé","epuise","pas dormi").any{q.contains(it)} -> "Alors on va y aller doucement. Tu as pu te reposer un peu ? Parfois, alléger la journée est déjà une bonne décision."
+  listOf("merci","super","bravo","cool","ça marche","d'accord","ok").any{q==it || q.startsWith("$it ") } -> "Avec plaisir. Je suis là pour continuer à discuter. Tu veux me raconter la suite ?"
+  listOf("tu te souviens","tu te rappelles","tu connais mon","tu sais que").any{q.contains(it)} -> "Je peux utiliser ce que tu me racontes pendant notre discussion et les informations ASCEND disponibles. En revanche, je ne garde pas automatiquement le détail de ta vie personnelle après la fermeture de cette conversation."
+  listOf("xp","experience","expérience","points").any{q.contains(it)} -> "Tu gagnes de l'XP en validant tes habitudes, tâches, objectifs, routines et séances. Tu as actuellement ${p.xp} XP. Chaque petite action compte."
+  listOf("niveau","level","prochain niveau").any{q.contains(it)} -> "Tu es au niveau ${p.xp/100+1}. Il te manque ${100-(p.xp%100)} XP pour le prochain niveau."
+  listOf("piece","pièce","coins","boutique","acheter").any{q.contains(it)} -> "Tu as ${p.coins} pièces ASCEND. Elles servent à débloquer des éléments cosmétiques dans la boutique. Aucun achat réel."
+  listOf("habitude","routine","discipline","régulier","regular").any{q.contains(it)} -> "Aujourd'hui, tu as validé $habits habitude(s) et tu as $routines routine(s). Choisis une action facile à répéter. La discipline se construit avec la régularité, pas la perfection."
+  listOf("tache","tâche","faire","priorité","priorite","retard").any{q.contains(it)} -> "Il te reste $tasks tâche(s). Choisis celle qui aura le plus d'impact, puis consacre-lui 10 à 15 minutes."
+  listOf("objectif","but","projet").any{q.contains(it)} -> "Tu as $goals objectif(s). Découpe le prochain en une petite étape concrète réalisable aujourd'hui."
+  listOf("sport","entrainement","entraînement","séance","seance","bouger").any{q.contains(it)} -> "Tu as enregistré $sessions séance(s). Adapte l'effort à ton énergie et pense aussi à récupérer."
+  listOf("conseil","aujourd'hui","aujourdhui","quoi faire","aide").any{q.contains(it)} -> when { tasks>0 -> "Mon conseil : choisis une tâche parmi les $tasks restantes et avance dessus pendant 15 minutes." ; habits==0 -> "Commence par une habitude simple aujourd'hui. Une seule action suffit." ; goals>0 -> "Tu as déjà validé $habits habitude(s). Accorde un petit créneau à l'un de tes objectifs." ; else -> "Choisis une priorité réaliste et garde du temps pour souffler." }
+  listOf("progrès","progres","statistique","stats","évolution","evolution").any{q.contains(it)} -> "Ton aperçu : ${p.xp} XP, niveau ${p.xp/100+1}, ${p.coins} pièces, $habits habitude(s) validée(s), $tasks tâche(s) en attente et $sessions séance(s)."
+  listOf("motivation","motivé","difficile","abandon").any{q.contains(it)} -> "Tu as le droit de ralentir. La constance ne signifie pas tout réussir chaque jour. Fais une petite chose si tu en as l'énergie, sinon récupère."
+  q.length < 3 -> "Je t'écoute. Tu peux m'en dire un peu plus ?"
+  else -> "Je t'ai lu. Je fonctionne hors ligne avec un ensemble de sujets et de réponses préparés, donc je ne comprends pas encore toutes les phrases comme une IA connectée. Mais je peux continuer à discuter avec toi : raconte-moi un peu plus. Qu'est-ce qui est le plus important dans ce que tu viens de me dire ?"
  }
 }
 
@@ -116,12 +130,14 @@ fun NalaPage(modifier:Modifier=Modifier,progression:Progression,habits:List<Habi
  val messages=remember{androidx.compose.runtime.mutableStateListOf<NalaChatMessage>()}
  var draft by remember{mutableStateOf("")}
  var typingIndex by remember{mutableIntStateOf(-1)}
+ var lastUserMessage by remember{mutableStateOf("")}
  val listState=androidx.compose.foundation.lazy.rememberLazyListState()
  fun sendMessage() {
   val question=draft.trim()
   if(question.isBlank() || typingIndex>=0) return
   draft=""
   messages.add(NalaChatMessage(true,question))
+  lastUserMessage=question
   messages.add(NalaChatMessage(false,"",true))
   typingIndex=messages.lastIndex
  }
@@ -129,7 +145,7 @@ fun NalaPage(modifier:Modifier=Modifier,progression:Progression,habits:List<Habi
   if(messages.isNotEmpty()) listState.animateScrollToItem(messages.lastIndex)
   val index=typingIndex
   if(index>=0 && index<messages.size) {
-   val answer=nalaAnswer(messages[index-1].text,progression,doneHabits,openTasks,goals.size,sessions.size,routines.size)
+   val answer=nalaAnswer(messages[index-1].text,progression,doneHabits,openTasks,goals.size,sessions.size,routines.size,lastUserMessage)
    var shown=""
    answer.forEach { ch ->
     shown+=ch
@@ -187,8 +203,8 @@ fun NalaPage(modifier:Modifier=Modifier,progression:Progression,habits:List<Habi
    }
   }
   Surface(color=AscendTheme.surface,tonalElevation=3.dp) {
-   Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal=12.dp,vertical=9.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-    TextField(value=draft,onValueChange={draft=it},modifier=Modifier.weight(1f),placeholder={Text("Écris à Nala...",color=AscendTheme.muted,fontSize=13.sp)},shape=RoundedCornerShape(24.dp),singleLine=true,enabled=typingIndex<0,colors=TextFieldDefaults.colors(focusedContainerColor=AscendTheme.background,unfocusedContainerColor=AscendTheme.background,disabledContainerColor=AscendTheme.background,focusedTextColor=AscendTheme.text,unfocusedTextColor=AscendTheme.text,cursorColor=AscendTheme.accent,focusedIndicatorColor=Color.Transparent,unfocusedIndicatorColor=Color.Transparent))
+   Row(Modifier.fillMaxWidth().padding(horizontal=12.dp,vertical=9.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+    TextField(value=draft,onValueChange={draft=it},modifier=Modifier.weight(1f),placeholder={Text("Écris à Nala...",color=AscendTheme.muted,fontSize=13.sp)},shape=RoundedCornerShape(24.dp),singleLine=true,enabled=typingIndex<0,keyboardOptions=KeyboardOptions(imeAction=ImeAction.Send),keyboardActions=KeyboardActions(onSend={sendMessage()}),colors=TextFieldDefaults.colors(focusedContainerColor=AscendTheme.background,unfocusedContainerColor=AscendTheme.background,disabledContainerColor=AscendTheme.background,focusedTextColor=AscendTheme.text,unfocusedTextColor=AscendTheme.text,cursorColor=AscendTheme.accent,focusedIndicatorColor=Color.Transparent,unfocusedIndicatorColor=Color.Transparent))
     IconButton(onClick={sendMessage()},enabled=draft.isNotBlank() && typingIndex<0,modifier=Modifier.size(48.dp).background(if(draft.isNotBlank() && typingIndex<0) AscendTheme.accent else AscendTheme.outline,RoundedCornerShape(50))) {
      Icon(Icons.Filled.Send,contentDescription="Envoyer",tint=Color.White)
     }
