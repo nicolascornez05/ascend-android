@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+private fun themeSwatch(name:String)=when(name){"Minuit"->Color(0xFF8B9CFF);"Clair"->Color(0xFF315FCB);"Océan"->Color(0xFF35C4D5);"Forêt"->Color(0xFF55C995);"Violet"->Color(0xFFB18AFF);else->Color(0xFF3987FF)}
 @Composable
 fun SettingsPage(modifier: Modifier, repo: LocalRepository, onAccentChanged:(Color)->Unit, onWidgetsChanged:(Set<String>)->Unit) {
     var theme by remember { mutableStateOf(repo.themeName()) }
@@ -31,7 +32,7 @@ fun SettingsPage(modifier: Modifier, repo: LocalRepository, onAccentChanged:(Col
     var themeMenu by remember { mutableStateOf(false) }
     var confirmFactoryReset by remember { mutableStateOf(false) }
     val context = LocalContext.current
-    val themes=listOf("AMOLED bleu" to Color(0xFF3987FF),"Océan" to Color(0xFF20B8C5),"Violet" to Color(0xFF9A75FF),"Ambre" to Color(0xFFFFB547))
+    val themes=listOf("AMOLED bleu","Minuit","Clair","Océan","Forêt","Violet")
     Column(modifier.fillMaxSize().background(Color(0xFF05070C)).verticalScroll(rememberScrollState()).padding(18.dp)) {
         Text("PERSONNALISATION",color=Color(0xFF3987FF),fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.4.sp)
         Text("Paramètres",color=Color.White,fontSize=27.sp,fontWeight=FontWeight.Bold)
@@ -48,10 +49,10 @@ fun SettingsPage(modifier: Modifier, repo: LocalRepository, onAccentChanged:(Col
                         Icon(Icons.Filled.ExpandMore,null)
                     }
                     DropdownMenu(expanded=themeMenu,onDismissRequest={themeMenu=false}) {
-                        themes.forEach { (name,color) ->
+                        themes.forEach { name ->
                             DropdownMenuItem(
                                 text={Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-                                    Box(Modifier.size(18.dp).background(color,RoundedCornerShape(50)))
+                                    Box(Modifier.size(18.dp).background(themeSwatch(name),RoundedCornerShape(50)))
                                     Text(name)
                                 }},
                                 trailingIcon={if(theme==name) Icon(Icons.Filled.Check,null,tint=Color(0xFF3987FF))},
@@ -60,7 +61,7 @@ fun SettingsPage(modifier: Modifier, repo: LocalRepository, onAccentChanged:(Col
                         }
                     }
                 }
-                Text("Choisis la couleur principale d'ASCEND. Le fond AMOLED reste noir dans tous les thèmes.",color=Color(0xFF929EAF),fontSize=10.sp)
+                Text("Chaque thème transforme le fond, les cartes, les surfaces, les textes et les bordures de toute l'application.",color=Color(0xFF929EAF),fontSize=10.sp)
             }
         }
         Spacer(Modifier.height(12.dp))

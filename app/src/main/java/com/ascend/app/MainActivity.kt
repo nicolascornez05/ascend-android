@@ -87,12 +87,8 @@ private fun AscendAppContent(repo: LocalRepository) {
     var profile by remember { mutableStateOf(repo.profile()) }
     var homeWidgets by remember { mutableStateOf(repo.homeWidgets()) }
     SideEffect {
-        AscendAccent.color = when(repo.themeName()) {
-            "Océan" -> Color(0xFF20B8C5)
-            "Violet" -> Color(0xFF9A75FF)
-            "Ambre" -> Color(0xFFFFB547)
-            else -> Color(0xFF246BFF)
-        }
+        AscendTheme.apply(repo.themeName())
+        AscendAccent.color = AscendTheme.accent
     }
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
