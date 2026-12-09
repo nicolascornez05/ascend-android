@@ -1,6 +1,8 @@
 package com.ascend.app
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -13,6 +15,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 
 private val IntroBg=AscendTheme.background
 private val IntroCard=AscendTheme.surface
@@ -182,5 +185,109 @@ fun GuidePage(modifier:Modifier,experimental:Boolean,onNavigate:(Int)->Unit) {
             }
         }
         item { Text("Besoin de revoir une explication ? Ce guide reste accessible depuis le menu latéral.",color=IntroMuted,fontSize=11.sp,modifier=Modifier.padding(vertical=8.dp)) }
+    }
+}
+
+
+@Composable
+fun NalaWelcomeScreen(onBegin: () -> Unit) {
+    val messages = remember {
+        listOf(
+            "Salut ! Moi, c'est Nala. Avant que tu configures ASCEND, je veux te montrer comment je peux t'accompagner. Installe-toi, je vais tout t'expliquer.",
+            "Je suis ton compagnon intégré à ASCEND. Tu peux m'ouvrir depuis ma rubrique dans le menu ou grâce à mon petit raccourci flottant. Tu peux m'écrire naturellement : une question, une idée, une tâche à organiser ou simplement quelques mots sur ta journée.",
+            "Je fonctionne directement sur ton appareil, même sans connexion Internet. Mes réponses viennent d'un moteur local et de scénarios intégrés : je peux discuter, donner des conseils simples et utiliser les informations déjà enregistrées dans ASCEND. Je ne suis pas un service d'intelligence artificielle connecté au cloud et je ne connais pas automatiquement tout ce qui se passe dans ta vie.",
+            "Je peux t'aider à organiser ton quotidien. Selon ta demande, je peux préparer des tâches, des habitudes, des objectifs, des routines ou des éléments de planning et de défi. Quand une action est proposée, vérifie son contenu puis valide-la avant qu'elle soit ajoutée. Tu gardes le contrôle de tes données et de ce qui est enregistré.",
+            "Je peux aussi consulter les informations disponibles dans ASCEND pour te répondre : tes tâches en attente, tes habitudes validées, tes objectifs, tes séances, ton niveau, ton XP et tes pièces. Plus tu renseignes correctement l'application, plus mes réponses liées à ton activité peuvent être pertinentes.",
+            "Tes actions dans ASCEND peuvent te faire gagner de l'expérience et des pièces virtuelles. L'XP fait évoluer ton niveau et les pièces permettent de débloquer des éléments cosmétiques dans la boutique. Ces pièces n'ont aucune valeur monétaire et ne sont pas de l'argent réel.",
+            "Tu peux personnaliser ma façon de te parler dans mes paramètres : ton, personnalité, vitesse d'écriture, petits échanges et certaines réponses. Je peux afficher une animation pendant que je prépare ma réponse. Ces réglages restent enregistrés localement sur ton appareil.",
+            "Dans les versions expérimentales, des outils de test supplémentaires peuvent être disponibles. Le mode debug sert à examiner certains éléments de mon fonctionnement. Le mode Dark Nala permet d'ajuster manuellement l'XP et les pièces après saisie du code PIN. Les actions sensibles de l'administration sont également protégées par ce code.",
+            "Une précision importante : je peux me tromper ou ne pas comprendre une phrase. Reformule simplement ta demande ou utilise directement les rubriques d'ASCEND. Je ne remplace pas un professionnel, je ne réalise pas d'actions en dehors de l'application et je ne peux pas garantir qu'une suggestion soit toujours adaptée.",
+            "Voilà, tu sais maintenant comment je fonctionne. La suite, c'est ton espace : tu vas pouvoir créer ton profil, choisir tes priorités et régler ASCEND à ton rythme. Je resterai accessible pendant ton aventure. À toi de jouer !"
+        )
+    }
+    val revealed = remember { androidx.compose.runtime.mutableStateListOf<String>() }
+    var writing by remember { mutableStateOf("") }
+    var finished by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        messages.forEach { message ->
+            val buffer = StringBuilder()
+            message.forEach { character ->
+                buffer.append(character)
+                writing = buffer.toString()
+                delay(if (character == '.' || character == '!' || character == '?') 105 else 17)
+            }
+            revealed.add(message)
+            writing = ""
+            delay(520)
+        }
+        finished = true
+    }
+    Column(
+        Modifier.fillMaxSize().background(IntroBg).padding(horizontal = 18.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                NalaMascot(Modifier.size(46.dp), mood = 1)
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("NALA", color = IntroText, fontSize = 17.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+                    Text(if (finished) "PRÉSENTATION TERMINÉE" else "NALA EST EN TRAIN D'ÉCRIRE", color = IntroMuted, fontSize = 9.sp, letterSpacing = 1.sp)
+                }
+            }
+            Text("ASCEND", color = IntroBlue, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+        }
+        LinearProgressIndicator(
+            progress = { if (messages.isEmpty()) 1f else (revealed.size + if (writing.isNotEmpty()) 0.5f else 0f) / messages.size.toFloat() },
+            modifier = Modifier.fillMaxWidth(),
+            color = IntroBlue,
+            trackColor = IntroLine
+        )
+        Column(
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            revealed.forEachIndexed { index, message ->
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = IntroCard),
+                    shape = RoundedCornerShape(20.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, IntroLine)
+                ) {
+                    Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        if (index == 0) NalaMascot(Modifier.size(38.dp))
+                        else Surface(color = Color(0xFF172A43), shape = RoundedCornerShape(12.dp)) {
+                            Text("N", color = IntroBlue, fontWeight = FontWeight.Black, modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp))
+                        }
+                        Text(message, color = IntroText, fontSize = 12.sp, lineHeight = 18.sp, modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+            if (writing.isNotEmpty()) {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF10213A)),
+                    shape = RoundedCornerShape(20.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, IntroBlue.copy(alpha = 0.55f))
+                ) {
+                    Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        NalaMascot(Modifier.size(38.dp), mood = 1)
+                        Text(writing + "▍", color = IntroText, fontSize = 12.sp, lineHeight = 18.sp, modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+        Button(
+            onClick = onBegin,
+            enabled = finished,
+            modifier = Modifier.fillMaxWidth().height(54.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = IntroBlue, disabledContainerColor = IntroLine),
+            shape = RoundedCornerShape(17.dp)
+        ) {
+            Text("COMMENCER L'AVENTURE", fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
+        }
+        Text(
+            if (finished) "La configuration initiale commence maintenant." else "Prends le temps de lire : Nala termine son explication…",
+            color = IntroMuted,
+            fontSize = 10.sp,
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }
