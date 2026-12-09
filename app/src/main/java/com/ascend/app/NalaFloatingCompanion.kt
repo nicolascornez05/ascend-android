@@ -48,13 +48,13 @@ fun NalaFloatingCompanion(currentTab:Int,onOpenChat:()->Unit) {
     }
     if(showHelp) AlertDialog(
         onDismissRequest={showHelp=false},
-        containerColor=Color(0xFF101A29),
+        containerColor=AscendTheme.surface,
         title={Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(9.dp)) { NalaMascot(Modifier.size(54.dp),mood=1); Column { Text("Nala",color=Color.White,fontWeight=FontWeight.Bold);Text("À propos de $page",color=Color(0xFFFFA1C8),fontSize=10.sp) } }},
         text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
-            Text(tip,color=Color(0xFFE1EAF7),fontSize=13.sp)
-            Text("Tu peux ouvrir ma page pour découvrir mes questions et mes réponses prédéfinies.",color=Color(0xFF9AA9BD),fontSize=11.sp)
+            Text(tip,color=AscendTheme.text,fontSize=13.sp)
+            Text("Tu peux ouvrir ma page pour découvrir mes questions et mes réponses prédéfinies.",color=AscendTheme.muted,fontSize=11.sp)
         }},
-        confirmButton={TextButton(onClick={showHelp=false;onOpenChat()}) { Text("Parler avec Nala",color=Color(0xFF80B2FF)) }},
-        dismissButton={TextButton(onClick={showHelp=false}) { Text("Fermer",color=Color(0xFF9AA9BD)) }}
+        confirmButton={TextButton(onClick={showHelp=false;onOpenChat()}) { Text("Parler avec Nala",color=AscendTheme.accent) }},
+        dismissButton={TextButton(onClick={showHelp=false}) { Text("Fermer",color=AscendTheme.muted) }}
     )
 }
