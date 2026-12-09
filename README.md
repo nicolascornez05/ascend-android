@@ -1,4 +1,4 @@
-# ASCEND — V0.14
+# ASCEND — V1 EXPÉRIMENTAL
 
 ## Saisie détaillée
 - Habitudes : description, domaine, fréquence, cible, unité, rappel, difficulté et notes.
@@ -29,17 +29,17 @@
 - Le guide reste disponible après la première configuration.
 
 
-# ASCEND — V1.0 BETA
+## Identité visuelle V1 EXPÉRIMENTAL
 
 ## Nouvelle identité visuelle
 - Refonte de la palette autour du noir AMOLED #05070B et du bleu électrique #246BFF.
 - Blanc froid #F4F7FF, surfaces profondes et séparateurs bleu ardoise.
 - Nouveau symbole A géométrique et wordmark ASCEND dans les zones de marque.
 - Harmonisation des écrans d'accueil, de configuration initiale, de navigation, de statistiques, de planning et de boutique.
-- Le menu latéral affiche désormais le statut V1.0 BETA dans la version expérimentale.
+- Le menu latéral affiche désormais le statut V1 EXPÉRIMENTAL dans la version expérimentale.
 
 ## Version
-- Version Android : 1.0.0-beta01 (code 12).
+- Version Android : 1.0.0-experimental01 (code 13).
 - Les fonctionnalités et données locales des versions précédentes sont conservées.
 - Administration uniquement dans la variante expérimentale.
 - La variante release compile sans afficher l'administration.
