@@ -230,7 +230,7 @@ private fun AscendAppContent(repo: LocalRepository) {
                         8 -> StatsPage(Modifier.padding(pad), habits, tasks, goals, sessions, routines, plannerEntries, progression, profile.dailyTarget)
                         9 -> ChallengesPage(Modifier.padding(pad), challengeItems, repo) { key, xp, coins -> grant(key, xp, coins); progression = repo.progression() }
                         10 -> SettingsPage(Modifier.padding(pad), repo, { AscendAccent.color = it }, { homeWidgets = it })
-                        11 -> GuidePage(Modifier.padding(pad), BuildConfig.EXPERIMENTAL_BUILD) { destination -> tab = destination }
+                        11 -> GuidePage(Modifier.padding(pad)) { destination -> tab = destination }
                         12 -> NalaPage(Modifier.padding(pad), progression, habits, tasks, goals, sessions, routines, plannerEntries, challengeItems, repo) { progression = repo.progression() }
                         else -> ShopPage(Modifier.padding(pad), repo, progression, { progression = repo.progression() })
                     }
