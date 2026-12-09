@@ -15,8 +15,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 private val ShopNight = Color(0xFF05070B)
-private val ShopPanel = Color(0xFF0D1420)
-private val ShopBlue = Color(0xFF246BFF)
+private val ShopPanel = Color(0xFF101A29)
+private val ShopBlue = Color(0xFF367BFF)
 private val ShopMuted = Color(0xFF8795A8)
 
 private val shopCatalog = listOf(
@@ -46,16 +46,16 @@ fun ShopPage(modifier: Modifier, repo: LocalRepository, progression: Progression
     var message by remember { mutableStateOf("") }
     LazyColumn(modifier.fillMaxSize().background(ShopNight), contentPadding=PaddingValues(18.dp), verticalArrangement=Arrangement.spacedBy(13.dp)) {
         item {
-            Text("ASCEND COLLECTION", color=ShopBlue, fontSize=11.sp, fontWeight=FontWeight.Bold, letterSpacing=1.5.sp)
-            Text("Boutique", color=Color.White, fontSize=27.sp, fontWeight=FontWeight.Bold)
+            Text("ASCEND  /  COLLECTION", color=ShopBlue, fontSize=9.sp, fontWeight=FontWeight.Bold, letterSpacing=1.5.sp)
+            Text("Personnalise ton univers", color=Color.White, fontSize=27.sp, fontWeight=FontWeight.Bold)
             Text("Personnalise ton profil avec tes pièces virtuelles.", color=ShopMuted, fontSize=12.sp)
         }
         item {
-            Card(colors=CardDefaults.cardColors(containerColor=ShopPanel), shape=RoundedCornerShape(20.dp)) {
+            Card(colors=CardDefaults.cardColors(containerColor=ShopPanel), shape=RoundedCornerShape(24.dp)) {
                 Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment=Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("TON SOLDE", color=ShopMuted, fontSize=10.sp, fontWeight=FontWeight.Bold)
-                        Text("${progression.coins} pièces", color=Color.White, fontSize=24.sp, fontWeight=FontWeight.Bold)
+                        Text("${progression.coins} pièces", color=Color.White, fontSize=29.sp, fontWeight=FontWeight.Bold)
                     }
                     Text("◆", color=ShopBlue, fontSize=28.sp)
                 }
@@ -67,9 +67,9 @@ fun ShopPage(modifier: Modifier, repo: LocalRepository, progression: Progression
             items(categoryItems, key={it.id}) { product ->
                 val isOwned = product.id in owned
                 val isEquipped = equipped[product.category] == product.id
-                Card(colors=CardDefaults.cardColors(containerColor=ShopPanel), shape=RoundedCornerShape(18.dp)) {
+                Card(colors=CardDefaults.cardColors(containerColor=ShopPanel), shape=RoundedCornerShape(21.dp)) {
                     Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment=Alignment.CenterVertically) {
-                        Box(Modifier.size(48.dp).background(Color(0xFF1B2A40), RoundedCornerShape(14.dp)), contentAlignment=Alignment.Center) {
+                        Box(Modifier.size(58.dp).background(Color(0xFF17345A), RoundedCornerShape(18.dp)), contentAlignment=Alignment.Center) {
                             Text(product.symbol, color=ShopBlue, fontSize=24.sp, fontWeight=FontWeight.Bold)
                         }
                         Spacer(Modifier.width(12.dp))
@@ -102,7 +102,7 @@ fun ShopPage(modifier: Modifier, repo: LocalRepository, progression: Progression
             }
         }
         item {
-            Card(colors=CardDefaults.cardColors(containerColor=ShopPanel),shape=RoundedCornerShape(18.dp)) {
+            Card(colors=CardDefaults.cardColors(containerColor=ShopPanel),shape=RoundedCornerShape(21.dp)) {
                 Column(Modifier.padding(15.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
                     Text("UNE BOUTIQUE QUI SERT À QUELQUE CHOSE",color=Color.White,fontWeight=FontWeight.Bold,fontSize=12.sp)
                     Text("Chaque achat débloque un élément réellement appliqué à ta fiche Profil : avatar, cadre, titre, icône ou thème. Équipe tes objets depuis la boutique, puis retrouve le résultat dans ton profil.",color=ShopMuted,fontSize=11.sp)
