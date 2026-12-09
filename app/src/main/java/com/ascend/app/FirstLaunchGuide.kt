@@ -14,12 +14,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val IntroBg=Color(0xFF05070C)
-private val IntroCard=Color(0xFF111722)
-private val IntroBlue=Color(0xFF3987FF)
-private val IntroText=Color(0xFFF4F7FC)
-private val IntroMuted=Color(0xFF929EAF)
-private val IntroLine=Color(0xFF263244)
+private val IntroBg=Color(0xFF05070B)
+private val IntroCard=Color(0xFF0D1420)
+private val IntroBlue=Color(0xFF246BFF)
+private val IntroText=Color(0xFFF4F7FF)
+private val IntroMuted=Color(0xFF8795A8)
+private val IntroLine=Color(0xFF1C2A3D)
 
 @Composable
 fun FirstLaunchSetup(initialProfile:UserProfile,onComplete:(UserProfile,String)->Unit) {
@@ -38,9 +38,12 @@ fun FirstLaunchSetup(initialProfile:UserProfile,onComplete:(UserProfile,String)-
     val valid=step!=1 || displayName.isNotBlank()
     Column(Modifier.fillMaxSize().background(IntroBg).padding(horizontal=22.dp, vertical=18.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
         Row(verticalAlignment=Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("ASCEND",color=IntroBlue,fontSize=13.sp,fontWeight=FontWeight.Black,letterSpacing=3.sp)
-                Text("CONFIGURATION INITIALE",color=IntroMuted,fontSize=9.sp,letterSpacing=1.5.sp)
+            Row(Modifier.weight(1f),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                AscendBrandMark(34.dp)
+                Column(verticalArrangement=Arrangement.spacedBy(2.dp)) {
+                    Text("ASCEND",color=IntroText,fontSize=16.sp,fontWeight=FontWeight.Black,letterSpacing=2.5.sp)
+                    Text("CONFIGURATION INITIALE",color=IntroMuted,fontSize=9.sp,letterSpacing=1.5.sp)
+                }
             }
             Text("${step+1} / 5",color=IntroMuted,fontSize=12.sp)
         }

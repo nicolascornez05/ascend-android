@@ -21,12 +21,12 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.temporal.TemporalAdjusters
 
-private val PlannerNight = Color(0xFF05070C)
-private val PlannerPanel = Color(0xFF111722)
-private val PlannerBlue = Color(0xFF3987FF)
-private val PlannerMuted = Color(0xFF929EAF)
-private val PlannerWhite = Color(0xFFF4F7FC)
-private val PlannerLine = Color(0xFF263244)
+private val PlannerNight = Color(0xFF05070B)
+private val PlannerPanel = Color(0xFF0D1420)
+private val PlannerBlue = Color(0xFF246BFF)
+private val PlannerMuted = Color(0xFF8795A8)
+private val PlannerWhite = Color(0xFFF4F7FF)
+private val PlannerLine = Color(0xFF1C2A3D)
 
 @Composable
 fun PlannerPage(modifier: Modifier, entries: MutableList<PlannerEntry>, repo: LocalRepository) {

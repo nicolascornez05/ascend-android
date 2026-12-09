@@ -21,12 +21,12 @@ import java.time.format.DateTimeFormatter
 import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 
-private val StatsNight = Color(0xFF05070C)
-private val StatsPanel = Color(0xFF111722)
-private val StatsBlue = Color(0xFF3987FF)
-private val StatsMuted = Color(0xFF929EAF)
-private val StatsWhite = Color(0xFFF4F7FC)
-private val StatsLine = Color(0xFF263244)
+private val StatsNight = Color(0xFF05070B)
+private val StatsPanel = Color(0xFF0D1420)
+private val StatsBlue = Color(0xFF246BFF)
+private val StatsMuted = Color(0xFF8795A8)
+private val StatsWhite = Color(0xFFF4F7FF)
+private val StatsLine = Color(0xFF1C2A3D)
 
 @Composable
 fun StatsPage(

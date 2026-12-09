@@ -14,10 +14,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val ShopNight = Color(0xFF05070C)
-private val ShopPanel = Color(0xFF111722)
-private val ShopBlue = Color(0xFF3987FF)
-private val ShopMuted = Color(0xFF929EAF)
+private val ShopNight = Color(0xFF05070B)
+private val ShopPanel = Color(0xFF0D1420)
+private val ShopBlue = Color(0xFF246BFF)
+private val ShopMuted = Color(0xFF8795A8)
 
 private val shopCatalog = listOf(
     StoreItem("avatar_lightning","Avatars","Éclair","Avatar affiché sur ta fiche de profil.",60,"ϟ"),

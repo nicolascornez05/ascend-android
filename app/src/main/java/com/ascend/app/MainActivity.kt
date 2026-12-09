@@ -27,13 +27,13 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Locale
 
-private val Night = Color(0xFF05070C)
-private val Panel = Color(0xFF111722)
-private object AscendAccent { var color by mutableStateOf(Color(0xFF3987FF)) }
+private val Night = Color(0xFF05070B)
+private val Panel = Color(0xFF0D1420)
+private object AscendAccent { var color by mutableStateOf(Color(0xFF246BFF)) }
 private val Blue: Color get() = AscendAccent.color
-private val Muted = Color(0xFF929EAF)
-private val White = Color(0xFFF4F7FC)
-private val Line = Color(0xFF263244)
+private val Muted = Color(0xFF8795A8)
+private val White = Color(0xFFF4F7FF)
+private val Line = Color(0xFF1C2A3D)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -72,7 +72,7 @@ private fun AscendAppContent(repo: LocalRepository) {
             "Océan" -> Color(0xFF20B8C5)
             "Violet" -> Color(0xFF9A75FF)
             "Ambre" -> Color(0xFFFFB547)
-            else -> Color(0xFF3987FF)
+            else -> Color(0xFF246BFF)
         }
     }
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
@@ -120,9 +120,12 @@ private fun AscendAppContent(repo: LocalRepository) {
                 ) {
                     Column(Modifier.fillMaxHeight().padding(horizontal = 14.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(2.dp)) {
-                                Text("ASCEND",color=Blue,fontSize=22.sp,fontWeight=FontWeight.Black,letterSpacing=3.sp)
-                                Text("ESPACE PERSONNEL",color=Muted,fontSize=9.sp,letterSpacing=1.5.sp)
+                            Row(Modifier.weight(1f),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(11.dp)) {
+                                AscendBrandMark(38.dp)
+                                Column(verticalArrangement=Arrangement.spacedBy(2.dp)) {
+                                    Text("ASCEND",color=White,fontSize=21.sp,fontWeight=FontWeight.Black,letterSpacing=3.sp)
+                                    Text("ESPACE PERSONNEL",color=Muted,fontSize=9.sp,letterSpacing=1.5.sp)
+                                }
                             }
                             IconButton(onClick={scope.launch { drawerState.close() }}) { Icon(Icons.Filled.Close,"Fermer le menu",tint=Muted) }
                         }
@@ -166,7 +169,7 @@ private fun AscendAppContent(repo: LocalRepository) {
                             Icon(Icons.Filled.Security,null,tint=Blue,modifier=Modifier.size(16.dp))
                             Spacer(Modifier.width(8.dp))
                             Text("100 % local · hors ligne",color=Muted,fontSize=10.sp,modifier=Modifier.weight(1f))
-                            Text(if(BuildConfig.EXPERIMENTAL_BUILD) "BETA 0.15" else "0.15 STABLE",color=Blue,fontSize=9.sp,fontWeight=FontWeight.Bold)
+                            Text(if(BuildConfig.EXPERIMENTAL_BUILD) "V1.0 BETA" else "V1.0 STABLE",color=Blue,fontSize=9.sp,fontWeight=FontWeight.Bold)
                         }
                     }
                 }
@@ -226,8 +229,14 @@ private fun Home(modifier: Modifier, habits: List<Habit>, tasks: List<TaskItem>,
     val pending = tasks.count { !it.done }
     LazyColumn(modifier.fillMaxSize().background(Night), contentPadding=PaddingValues(20.dp), verticalArrangement=Arrangement.spacedBy(16.dp)) {
         item {
-            Text("ASCEND",color=Blue,fontSize=13.sp,fontWeight=FontWeight.Bold,letterSpacing=3.sp)
-            Text("Construis ta constance.",color=White,fontSize=25.sp,fontWeight=FontWeight.Bold)
+            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                AscendBrandMark(34.dp)
+                Text("ASCEND",color=White,fontSize=15.sp,fontWeight=FontWeight.Black,letterSpacing=3.sp)
+                Surface(color=Color(0xFF132B4C),shape=RoundedCornerShape(7.dp)) {
+                    Text("BETA",color=Blue,fontSize=9.sp,fontWeight=FontWeight.Bold,modifier=Modifier.padding(horizontal=7.dp,vertical=4.dp))
+                }
+            }
+            Text("Construis ta constance.",color=White,fontSize=27.sp,fontWeight=FontWeight.Bold)
             Text("Chaque effort compte.",color=Muted)
         }
         if("summary" in widgets) item { ProgressionCard(progression, disciplineIndex(habits,tasks,goals,sessions,repo.today())) }
