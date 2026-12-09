@@ -114,7 +114,7 @@ fun NalaPage(
     var selected by remember { mutableStateOf<NalaReply?>(null) }
     var showAnswer by remember { mutableStateOf(false) }
     LazyColumn(
-        modifier.fillMaxSize().background(Color(0xFF05070B)),
+        modifier.fillMaxSize().background(AscendTheme.background),
         contentPadding = PaddingValues(18.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -132,7 +132,7 @@ fun NalaPage(
             }
         }
         item {
-            Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF0D1420)),shape=RoundedCornerShape(22.dp)) {
+            Card(colors=CardDefaults.cardColors(containerColor=AscendTheme.surface),shape=RoundedCornerShape(22.dp)) {
                 Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
                     Text("Petit bilan du jour",color=Color.White,fontWeight=FontWeight.Bold,fontSize=16.sp)
                     Text("$doneHabits habitude(s) validée(s) · $openTasks tâche(s) restante(s)",color=Color(0xFF9AA9BD),fontSize=12.sp)
@@ -165,7 +165,7 @@ fun NalaPage(
         items(replies) { reply ->
             Surface(
                 modifier=Modifier.fillMaxWidth().clickable { selected=reply;showAnswer=true },
-                color=if(selected==reply) Color(0xFF17345A) else Color(0xFF0D1420),
+                color=if(selected==reply) AscendTheme.selected else AscendTheme.surface,
                 shape=RoundedCornerShape(15.dp),
                 border=androidx.compose.foundation.BorderStroke(1.dp,Color(0xFF1C2A3D))
             ) {

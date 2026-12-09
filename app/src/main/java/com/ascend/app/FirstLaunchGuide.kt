@@ -14,12 +14,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val IntroBg=Color(0xFF05070B)
-private val IntroCard=Color(0xFF101A29)
-private val IntroBlue=Color(0xFF367BFF)
-private val IntroText=Color(0xFFF4F7FF)
-private val IntroMuted=Color(0xFF8795A8)
-private val IntroLine=Color(0xFF24364D)
+private val IntroBg=AscendTheme.background
+private val IntroCard=AscendTheme.surface
+private val IntroBlue=AscendTheme.accent
+private val IntroText=AscendTheme.text
+private val IntroMuted=AscendTheme.muted
+private val IntroLine=AscendTheme.outline
 
 @Composable
 fun FirstLaunchSetup(initialProfile:UserProfile,onComplete:(UserProfile,String)->Unit) {
