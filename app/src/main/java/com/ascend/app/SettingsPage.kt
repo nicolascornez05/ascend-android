@@ -70,7 +70,9 @@ fun SettingsPage(modifier: Modifier, repo: LocalRepository, onAccentChanged:(Col
         Card(colors=CardDefaults.cardColors(containerColor=AscendTheme.surface),shape=RoundedCornerShape(20.dp)) {
             Column(Modifier.fillMaxWidth().padding(15.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
                 Text("NALA  /  PERSONNALITÉ",color=AscendTheme.accent,fontWeight=FontWeight.Bold,fontSize=12.sp,letterSpacing=1.sp)
-                Text("Configure son comportement. Tous les réglages restent sur cet appareil.",color=AscendTheme.muted,fontSize=11.sp)
+                Text("Configure son comportement, son apparence et sa mémoire. Tous les réglages restent sur cet appareil.",color=AscendTheme.muted,fontSize=11.sp)
+                Text("Style du personnage : 3D stylisé · Animal anthropomorphe",color=AscendTheme.accent,fontSize=11.sp,fontWeight=FontWeight.SemiBold)
+                Text("La tenue et les accessoires se personnalisent dans la Boutique.",color=AscendTheme.muted,fontSize=10.sp)
                 Text("Personnalité",color=AscendTheme.text,fontWeight=FontWeight.SemiBold,fontSize=12.sp)
                 listOf("Compagne bienveillante","Dynamique","Sérieuse","Complice").forEach { v -> FilterChip(selected=nala.personality==v,onClick={nala=nala.copy(personality=v);repo.saveNalaPreferences(nala)},label={Text(v,fontSize=10.sp)}) }
                 Text("Ton des réponses",color=AscendTheme.text,fontWeight=FontWeight.SemiBold,fontSize=12.sp)
@@ -91,6 +93,10 @@ fun SettingsPage(modifier: Modifier, repo: LocalRepository, onAccentChanged:(Col
                 NalaSwitch("Contexte de progression",nala.useProgressContext){nala=nala.copy(useProgressContext=it);repo.saveNalaPreferences(nala)}
                 NalaSwitch("Conseils quotidiens",nala.dailySuggestions){nala=nala.copy(dailySuggestions=it);repo.saveNalaPreferences(nala)}
                 NalaSwitch("Réponses courtes",nala.compactReplies){nala=nala.copy(compactReplies=it);repo.saveNalaPreferences(nala)}
+                NalaSwitch("Mémoire évolutive locale",nala.memoryEnabled){nala=nala.copy(memoryEnabled=it);repo.saveNalaPreferences(nala)}
+                Text("Nala mémorise uniquement les informations que tu lui demandes explicitement de retenir. Tout reste sur cet appareil.",color=AscendTheme.muted,fontSize=10.sp)
+                Text("Souvenirs enregistrés : ${repo.nalaMemories().size}/40",color=AscendTheme.accent,fontSize=11.sp,fontWeight=FontWeight.SemiBold)
+                OutlinedButton(onClick={repo.clearNalaMemories()},modifier=Modifier.fillMaxWidth(),enabled=repo.nalaMemories().isNotEmpty()){Text("Effacer la mémoire de Nala")}
             }
         }
         Spacer(Modifier.height(12.dp))

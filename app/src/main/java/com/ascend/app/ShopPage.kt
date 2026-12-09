@@ -42,7 +42,15 @@ private val shopCatalog = listOf(
     StoreItem("nala_sport","Nala","Nala Sport","Tenue sportive pour ta compagne.",140,"⚡"),
     StoreItem("nala_gold","Nala","Nala Dorée","Finitions dorées et collier premium.",240,"◇"),
     StoreItem("nala_winter","Nala","Nala Hiver","Écharpe et accessoires d’hiver.",160,"❄"),
-    StoreItem("nala_royal","Nala","Nala Royale","Cape et couronne de collection.",320,"♛")
+    StoreItem("nala_royal","Nala","Nala Royale","Cape et couronne de collection.",320,"♛"),
+    StoreItem("nala_hoodie","Nala","Nala Hoodie","Sweat ample et baskets.",190,"◉"),
+    StoreItem("nala_neon","Nala","Nala Neon","Liserés lumineux et oreilles néon.",220,"✦"),
+    StoreItem("nala_forest","Nala","Nala Forêt","Cape végétale et détails naturels.",175,"❖"),
+    StoreItem("nala_pilot","Nala","Nala Pilote","Veste d’aviateur et lunettes.",260,"✈"),
+    StoreItem("nala_astronaut","Nala","Nala Astronaute","Combinaison spatiale et casque stylisé.",350,"◌"),
+    StoreItem("nala_pajamas","Nala","Nala Détente","Pyjama doux pour les moments calmes.",125,"☾"),
+    StoreItem("nala_detective","Nala","Nala Détective","Manteau et petit chapeau.",230,"⌕"),
+    StoreItem("nala_rainbow","Nala","Nala Arc-en-ciel","Palette multicolore et accessoires.",280,"✧")
 )
 
 @Composable

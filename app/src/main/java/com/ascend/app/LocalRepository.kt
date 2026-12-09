@@ -15,7 +15,7 @@ data class Challenge(val id: Long, val title: String, val target: Int, val progr
 data class Progression(val xp: Int = 0, val coins: Int = 0)
 data class UserProfile(val displayName: String = "Mon profil", val username: String = "@ascender", val bio: String = "", val focus: String = "Équilibre personnel", val dailyTarget: Int = 3, val motto:String="", val preferredActivity:String="", val availability:String="", val preferredUnits:String="Métrique", val personalNotes:String="")
 data class StoreItem(val id: String, val category: String, val title: String, val description: String, val cost: Int, val symbol: String)
-data class NalaPreferences(val personality:String="Compagne bienveillante",val tone:String="Naturel et chaleureux",val greeting:String="Coucou ! Ça me fait plaisir de te retrouver.",val responseSpeed:Int=18,val showTyping:Boolean=true,val smallTalk:Boolean=true,val allowActions:Boolean=true,val customFallback:String="Je ne connais pas encore cette réponse.",val animateCharacter:Boolean=true,val useProgressContext:Boolean=true,val dailySuggestions:Boolean=true,val compactReplies:Boolean=false)
+data class NalaPreferences(val personality:String="Compagne bienveillante",val tone:String="Naturel et chaleureux",val greeting:String="Coucou ! Ça me fait plaisir de te retrouver.",val responseSpeed:Int=18,val showTyping:Boolean=true,val smallTalk:Boolean=true,val allowActions:Boolean=true,val customFallback:String="Je ne connais pas encore cette réponse.",val animateCharacter:Boolean=true,val useProgressContext:Boolean=true,val dailySuggestions:Boolean=true,val compactReplies:Boolean=false,val memoryEnabled:Boolean=true)
 data class AppPreferences(val floatingNalaEnabled:Boolean=true,val animationsEnabled:Boolean=true,val compactCards:Boolean=false,val hapticFeedback:Boolean=true,val progressHints:Boolean=true)
 
 data class RewardSettings(
@@ -142,11 +142,22 @@ class LocalRepository(context: Context) {
     fun nalaPreferences(): NalaPreferences {
         val j=try { JSONObject(prefs.getString("nala_preferences","{}") ?: "{}") } catch (_:Exception) { JSONObject() }
         val d=NalaPreferences()
-        return NalaPreferences(j.optString("personality",d.personality),j.optString("tone",d.tone),j.optString("greeting",d.greeting),j.optInt("responseSpeed",d.responseSpeed).coerceIn(1,80),j.optBoolean("showTyping",d.showTyping),j.optBoolean("smallTalk",d.smallTalk),j.optBoolean("allowActions",d.allowActions),j.optString("customFallback",d.customFallback),j.optBoolean("animateCharacter",d.animateCharacter),j.optBoolean("useProgressContext",d.useProgressContext),j.optBoolean("dailySuggestions",d.dailySuggestions),j.optBoolean("compactReplies",d.compactReplies))
+        return NalaPreferences(j.optString("personality",d.personality),j.optString("tone",d.tone),j.optString("greeting",d.greeting),j.optInt("responseSpeed",d.responseSpeed).coerceIn(1,80),j.optBoolean("showTyping",d.showTyping),j.optBoolean("smallTalk",d.smallTalk),j.optBoolean("allowActions",d.allowActions),j.optString("customFallback",d.customFallback),j.optBoolean("animateCharacter",d.animateCharacter),j.optBoolean("useProgressContext",d.useProgressContext),j.optBoolean("dailySuggestions",d.dailySuggestions),j.optBoolean("compactReplies",d.compactReplies),j.optBoolean("memoryEnabled",d.memoryEnabled))
     }
     fun saveNalaPreferences(v:NalaPreferences) {
-        prefs.edit().putString("nala_preferences",JSONObject().put("personality",v.personality.take(60)).put("tone",v.tone.take(60)).put("greeting",v.greeting.take(240)).put("responseSpeed",v.responseSpeed.coerceIn(1,80)).put("showTyping",v.showTyping).put("smallTalk",v.smallTalk).put("allowActions",v.allowActions).put("customFallback",v.customFallback.take(300)).put("animateCharacter",v.animateCharacter).put("useProgressContext",v.useProgressContext).put("dailySuggestions",v.dailySuggestions).put("compactReplies",v.compactReplies).toString()).apply()
+        prefs.edit().putString("nala_preferences",JSONObject().put("personality",v.personality.take(60)).put("tone",v.tone.take(60)).put("greeting",v.greeting.take(240)).put("responseSpeed",v.responseSpeed.coerceIn(1,80)).put("showTyping",v.showTyping).put("smallTalk",v.smallTalk).put("allowActions",v.allowActions).put("customFallback",v.customFallback.take(300)).put("animateCharacter",v.animateCharacter).put("useProgressContext",v.useProgressContext).put("dailySuggestions",v.dailySuggestions).put("compactReplies",v.compactReplies).put("memoryEnabled",v.memoryEnabled).toString()).apply()
     }
+    fun nalaMemories(): List<String> {
+        val a = try { JSONArray(prefs.getString("nala_memories", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
+        return (0 until a.length()).map { a.optString(it) }.filter { it.isNotBlank() }.distinct()
+    }
+    @Synchronized fun rememberForNala(value: String) {
+        val clean = value.trim().take(180)
+        if (clean.length < 3) return
+        val memories = (nalaMemories().filterNot { it.equals(clean, true) } + clean).takeLast(40)
+        prefs.edit().putString("nala_memories", JSONArray(memories).toString()).apply()
+    }
+    fun clearNalaMemories() { prefs.edit().remove("nala_memories").apply() }
     @Synchronized fun nextId(): Long {
         val now=System.currentTimeMillis()
         val previous=prefs.getLong("last_generated_id",0L)

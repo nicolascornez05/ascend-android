@@ -45,27 +45,31 @@ fun NalaMascot(modifier: Modifier = Modifier, mood: Int = 0) {
     val animate=repo.nalaPreferences().animateCharacter && repo.appPreferences().animationsEnabled
     val transition=rememberInfiniteTransition(label="nala_full_body")
     val bob by transition.animateFloat(initialValue=0f,targetValue=if(animate) 3.5f else 0f,animationSpec=infiniteRepeatable(tween(1900,easing=FastOutSlowInEasing),RepeatMode.Reverse),label="nala_bob")
-    val fur=when(cosmetic){"nala_gold"->Color(0xFFD8B15D);"nala_cyber"->Color(0xFF778DAF);"nala_sport"->Color(0xFF8A929D);"nala_winter"->Color(0xFFB8C6D8);"nala_royal"->Color(0xFF9B8BB8);else->Color(0xFF85817C)}
-    val accent=when(cosmetic){"nala_gold"->Color(0xFFFFD166);"nala_cyber"->Color(0xFF45C8FF);"nala_sport"->Color(0xFF57D6A0);"nala_winter"->Color(0xFF9EDBFF);"nala_royal"->Color(0xFFD6A6FF);else->Color(0xFFE95C9B)}
+    val fur=when(cosmetic){"nala_gold"->Color(0xFFD8B15D);"nala_cyber","nala_neon"->Color(0xFF778DAF);"nala_sport","nala_pilot"->Color(0xFF8A929D);"nala_winter","nala_astronaut"->Color(0xFFB8C6D8);"nala_royal","nala_detective"->Color(0xFF9B8BB8);"nala_forest"->Color(0xFF718F79);"nala_rainbow"->Color(0xFFBD8BC9);"nala_hoodie"->Color(0xFF9B8278);"nala_pajamas"->Color(0xFF91A9D6);else->Color(0xFF85817C)}
+    val accent=when(cosmetic){"nala_gold"->Color(0xFFFFD166);"nala_cyber","nala_neon"->Color(0xFF45C8FF);"nala_sport"->Color(0xFF57D6A0);"nala_winter","nala_astronaut"->Color(0xFF9EDBFF);"nala_royal","nala_detective"->Color(0xFFD6A6FF);"nala_forest"->Color(0xFF8FD19E);"nala_pilot"->Color(0xFFFFA45B);"nala_pajamas"->Color(0xFFB6C7FF);"nala_rainbow"->Color(0xFFFF83C5);else->Color(0xFFE95C9B)}
     Canvas(modifier=modifier.offset(y=bob.dp)) {
         val w=size.width;val h=size.height;val dark=Color(0xFF37383D);val cream=Color(0xFFF0EDE7)
         val tail=Path().apply{moveTo(w*.68f,h*.69f);cubicTo(w*.98f,h*.67f,w*.96f,h*.42f,w*.82f,h*.48f)}
         drawPath(tail,fur,style=androidx.compose.ui.graphics.drawscope.Stroke(width=w*.085f,cap=androidx.compose.ui.graphics.StrokeCap.Round))
         val leftEar=Path().apply{moveTo(w*.25f,h*.28f);lineTo(w*.28f,h*.04f);lineTo(w*.46f,h*.20f);close()}
         val rightEar=Path().apply{moveTo(w*.54f,h*.20f);lineTo(w*.75f,h*.04f);lineTo(w*.78f,h*.29f);close()}
-        drawPath(leftEar,fur);drawPath(rightEar,fur);drawOval(fur,Offset(w*.18f,h*.14f),Size(w*.64f,h*.48f))
+        drawPath(leftEar,fur);drawPath(rightEar,fur);drawOval(brush=Brush.radialGradient(listOf(Color(0xFFF4E8DE),fur,dark),center=Offset(w*.42f,h*.27f),radius=w*.72f),topLeft=Offset(w*.18f,h*.14f),size=Size(w*.64f,h*.48f))
         drawOval(cream,Offset(w*.29f,h*.35f),Size(w*.42f,h*.22f));drawOval(cream,Offset(w*.25f,h*.43f),Size(w*.25f,h*.13f));drawOval(cream,Offset(w*.50f,h*.43f),Size(w*.25f,h*.13f))
         for(i in 0..2)drawLine(dark,Offset(w*(.36f+i*.12f),h*.20f),Offset(w*(.38f+i*.10f),h*.32f),w*.025f)
         drawOval(dark,Offset(w*.35f,h*.34f),Size(w*.075f,h*.065f));drawOval(dark,Offset(w*.575f,h*.34f),Size(w*.075f,h*.065f))
         drawCircle(Color.White,w*.012f,Offset(w*.38f,h*.36f));drawCircle(Color.White,w*.012f,Offset(w*.605f,h*.36f))
         val nose=Path().apply{moveTo(w*.47f,h*.46f);lineTo(w*.53f,h*.46f);lineTo(w*.50f,h*.50f);close()};drawPath(nose,accent)
         drawLine(dark,Offset(w*.50f,h*.50f),Offset(w*.50f,h*.54f),w*.009f);drawLine(dark,Offset(w*.50f,h*.54f),Offset(w*.46f,h*.56f),w*.009f);drawLine(dark,Offset(w*.50f,h*.54f),Offset(w*.54f,h*.56f),w*.009f)
-        drawOval(fur,Offset(w*.29f,h*.54f),Size(w*.42f,h*.36f));drawOval(cream,Offset(w*.39f,h*.61f),Size(w*.22f,h*.23f))
+        drawOval(brush=Brush.radialGradient(listOf(fur.copy(alpha=.78f),fur,Color(0xFF333844)),center=Offset(w*.40f,h*.62f),radius=w*.60f),topLeft=Offset(w*.29f,h*.54f),size=Size(w*.42f,h*.36f));drawOval(cream,Offset(w*.39f,h*.61f),Size(w*.22f,h*.23f))
         drawRoundRect(fur,Offset(w*.25f,h*.66f),Size(w*.16f,h*.24f),androidx.compose.ui.geometry.CornerRadius(w*.08f));drawRoundRect(fur,Offset(w*.59f,h*.66f),Size(w*.16f,h*.24f),androidx.compose.ui.geometry.CornerRadius(w*.08f))
         drawRoundRect(cream,Offset(w*.25f,h*.82f),Size(w*.17f,h*.10f),androidx.compose.ui.geometry.CornerRadius(w*.05f));drawRoundRect(cream,Offset(w*.58f,h*.82f),Size(w*.17f,h*.10f),androidx.compose.ui.geometry.CornerRadius(w*.05f))
         drawLine(accent,Offset(w*.34f,h*.59f),Offset(w*.66f,h*.59f),w*.045f);drawCircle(accent,w*.035f,Offset(w*.50f,h*.62f))
         if(cosmetic=="nala_cyber"){drawLine(accent,Offset(w*.34f,h*.68f),Offset(w*.66f,h*.68f),w*.025f);drawCircle(accent,w*.025f,Offset(w*.50f,h*.77f))}
         if(cosmetic=="nala_winter")drawRoundRect(accent,Offset(w*.32f,h*.57f),Size(w*.36f,h*.075f),androidx.compose.ui.geometry.CornerRadius(w*.03f))
+        if(cosmetic=="nala_cyber"||cosmetic=="nala_neon"){drawLine(accent,Offset(w*.29f,h*.25f),Offset(w*.71f,h*.25f),w*.018f);drawCircle(accent,w*.018f,Offset(w*.50f,h*.72f))}
+        if(cosmetic=="nala_hoodie"||cosmetic=="nala_pajamas"||cosmetic=="nala_pilot"||cosmetic=="nala_detective"||cosmetic=="nala_astronaut"){drawRoundRect(accent.copy(alpha=.8f),Offset(w*.31f,h*.61f),Size(w*.38f,h*.20f),androidx.compose.ui.geometry.CornerRadius(w*.05f));drawCircle(Color.White,w*.018f,Offset(w*.50f,h*.70f))}
+        if(cosmetic=="nala_rainbow"){drawLine(Color(0xFFFF6B6B),Offset(w*.33f,h*.60f),Offset(w*.67f,h*.60f),w*.035f);drawLine(Color(0xFF62D6A8),Offset(w*.33f,h*.65f),Offset(w*.67f,h*.65f),w*.025f)}
+        if(cosmetic=="nala_pilot"||cosmetic=="nala_detective"){drawRoundRect(accent,Offset(w*.34f,h*.13f),Size(w*.32f,h*.045f),androidx.compose.ui.geometry.CornerRadius(w*.02f))}
         if(cosmetic=="nala_royal"){val crown=Path().apply{moveTo(w*.39f,h*.13f);lineTo(w*.40f,h*.04f);lineTo(w*.48f,h*.11f);lineTo(w*.50f,h*.025f);lineTo(w*.54f,h*.11f);lineTo(w*.62f,h*.04f);lineTo(w*.61f,h*.15f);close()};drawPath(crown,accent)}
         if(mood>0)drawCircle(Color(0xFFFFD166),w*.025f,Offset(w*.83f,h*.19f))
     }
@@ -226,6 +230,25 @@ fun NalaPage(
   lastUserMessage=question
   val q=question.lowercase()
   when {
+   q.matches(Regex("/give\\s+(xp|coins)\\s+\\d+", RegexOption.IGNORE_CASE)) -> {
+    val parts=q.split(Regex("\\s+"))
+    val amount=parts.getOrNull(2)?.toIntOrNull()?.coerceIn(0,1000000) ?: 0
+    if(amount<=0) reply("Montant invalide. Utilise /give xp montant ou /give coins montant.",true)
+    else {
+     if(parts[1]=="xp") repo.adjustProgression(amount,0) else repo.adjustProgression(0,amount)
+     onProgressionChanged()
+     reply("Easter egg activé : +$amount ${if(parts[1]=="xp") "XP" else "pièces"}.",true)
+    }
+   }
+   nalaPrefs.memoryEnabled && (q.startsWith("souviens-toi de ") || q.startsWith("souviens toi de ") || q.startsWith("retiens que ") || q.startsWith("mémorise que ") || q.startsWith("memorise que ")) -> {
+    val memory=question.substringAfter("de ",question.substringAfter("que ", "")).trim()
+    if(memory.isNotBlank()){repo.rememberForNala(memory);reply("Je le garde en mémoire sur cet appareil. Tu pourras me le redemander plus tard.",true)}
+    else reply("Dis-moi précisément ce que tu veux que je retienne.",true)
+   }
+   q.contains("tu te souviens") || q.contains("tu te rappelles") || q.contains("qu as-tu retenu") || q.contains("que retiens-tu") -> {
+    val memories=if(nalaPrefs.memoryEnabled) repo.nalaMemories() else emptyList()
+    reply(if(memories.isEmpty()) "Je n ai pas encore de souvenir enregistré. Tu peux me dire « Souviens-toi de… » pour que je le conserve localement." else "Voici ce que j ai retenu sur cet appareil :\\n"+memories.joinToString("\\n"){"• $it"},true)
+   }
    listOf("supprime","supprimer","efface","effacer","enlève","enlever","delete").any{q.contains(it)} -> {
     deleteTarget=question.substringAfter("supprime",question.substringAfter("supprimer",question.substringAfter("efface",question.substringAfter("effacer",question)))).trim().removePrefix("moi ").removePrefix("le ").removePrefix("la ").removePrefix("les ").removePrefix("mon ").removePrefix("ma ").removePrefix("mes ").removePrefix("tâche ").removePrefix("taches ").removePrefix("tâches ").removePrefix("habitude ").removePrefix("habitudes ").removePrefix("objectif ").removePrefix("objectifs ").removePrefix("projet ").removePrefix("routine ").removePrefix("routines ").removePrefix("défi ").removePrefix("défis ").ifBlank{"élément"}
     deleteType=when {
