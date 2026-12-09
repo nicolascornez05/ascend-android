@@ -9,6 +9,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -150,6 +151,7 @@ fun NalaPage(
  var lastUserMessage by remember{mutableStateOf("")}
  var nalaPrefs by remember { mutableStateOf(repo.nalaPreferences()) }
  var showDebug by remember { mutableStateOf(false) }
+ var queuedReply by remember { mutableStateOf<String?>(null) }
  var pendingActions by remember{mutableStateOf<List<NalaActionDraft>>(emptyList())}
  var deleteTarget by remember{mutableStateOf<String?>(null)}
  var deleteType by remember{mutableStateOf("")}
@@ -157,10 +159,10 @@ fun NalaPage(
  val selectedActions=remember{androidx.compose.runtime.mutableStateListOf<Int>()}
  val listState=androidx.compose.foundation.lazy.rememberLazyListState()
 
- fun reply(text:String) {
+ fun reply(text:String,literal:Boolean=false) {
   messages.add(NalaChatMessage(false,"",true))
   typingIndex=messages.lastIndex
-  lastUserMessage=text
+  if(literal) queuedReply=text else lastUserMessage=text
  }
  fun makePlan(text:String) {
   val q=text.lowercase()
@@ -232,7 +234,7 @@ fun NalaPage(
   }
   repo.saveGoals(goals.toList());repo.saveTasks(tasks.toList());repo.saveRoutines(routines.toList());repo.savePlannerEntries(plannerEntries.toList());repo.saveHabits(habits.toList());repo.saveChallenges(challenges.toList())
   pendingActions=emptyList();selectedActions.clear()
-  reply("C'est créé ! J'ai ajouté les éléments sélectionnés dans tes modules Objectifs, Tâches, Routines et Planning. Tu peux les retrouver dans le menu ASCEND et les modifier comme les autres éléments.")
+  reply("C'est créé ! J'ai ajouté les éléments sélectionnés dans tes modules ASCEND. Tu peux les retrouver dans les pages correspondantes et les modifier comme les autres éléments.",true)
  }
  fun sendMessage() {
   val question=draft.trim()
@@ -264,9 +266,12 @@ fun NalaPage(
   if(messages.isNotEmpty()) listState.animateScrollToItem(messages.lastIndex)
   val index=typingIndex
   if(index>=0 && index<messages.size) {
-   val answer=nalaAnswer(messages[index-1].text,progression,doneHabits,openTasks,goals.size,sessions.size,routines.size,lastUserMessage,nalaPrefs)
-   var shown=""
-   answer.forEach { ch -> shown+=ch;messages[index]=NalaChatMessage(false,shown,true);kotlinx.coroutines.delay(nalaPrefs.responseSpeed.toLong()) }
+   val answer=queuedReply ?: nalaAnswer(messages[index-1].text,progression,doneHabits,openTasks,goals.size,sessions.size,routines.size,lastUserMessage,nalaPrefs)
+   queuedReply=null
+   if(nalaPrefs.showTyping) {
+    var shown=""
+    answer.forEach { ch -> shown+=ch;messages[index]=NalaChatMessage(false,shown,true);kotlinx.coroutines.delay(nalaPrefs.responseSpeed.toLong()) }
+   }
    messages[index]=NalaChatMessage(false,answer,false)
    typingIndex=-1
   }
@@ -276,7 +281,7 @@ fun NalaPage(
    NalaMascot(Modifier.size(54.dp),mood=1)
    Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(2.dp)) {
     Text("Nala",color=AscendTheme.text,fontSize=21.sp,fontWeight=FontWeight.Bold)
-    Text("Ton assistante ASCEND · hors ligne",color=AscendTheme.muted,fontSize=10.sp)
+    Text(nalaPrefs.personality+" · "+nalaPrefs.tone,color=AscendTheme.muted,fontSize=10.sp)
    }
    Surface(color=AscendTheme.selected,shape=RoundedCornerShape(20.dp)) {
     Text("Niv. "+(progression.xp/100+1),Modifier.padding(horizontal=11.dp,vertical=7.dp),color=AscendTheme.accent,fontSize=10.sp,fontWeight=FontWeight.Bold)
