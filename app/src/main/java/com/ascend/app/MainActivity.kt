@@ -35,6 +35,8 @@ private val Muted = Color(0xFF8795A8)
 private val White = Color(0xFFF4F7FF)
 private val Line = Color(0xFF1C2A3D)
 
+private fun menuHint(index:Int):String = when(index) { 0->"Ton point de départ";1->"Bouge et renforce-toi";2->"Construis tes habitudes";3->"Une étape à la fois";4->"Garde le cap";5->"Ancre tes routines";6->"Organise tes journées";7->"Ton évolution";8->"Mesure tes progrès";9->"Relève des défis";10->"Personnalise ton espace";11->"Comprends ASCEND";12->"Ton compagnon";13->"Outils de gestion";else->"Récompenses et style" }
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -152,7 +154,7 @@ private fun AscendAppContent(repo: LocalRepository) {
                         LazyColumn(modifier=Modifier.weight(1f).fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(4.dp),contentPadding=PaddingValues(bottom=8.dp)) {
                             items(menuItems,key={it.first}) { (index,item) ->
                                 NavigationDrawerItem(
-                                    label={Text(item.first,fontSize=13.sp,fontWeight=if(tab==index) FontWeight.SemiBold else FontWeight.Medium)},
+                                    label={Column(verticalArrangement=Arrangement.spacedBy(1.dp)) { Text(item.first,fontSize=12.sp,fontWeight=if(tab==index) FontWeight.SemiBold else FontWeight.Medium); Text(menuHint(index),fontSize=9.sp,color=if(tab==index) Color(0xFFB7D2FF) else Muted,maxLines=1) }},
                                     selected=tab==index,
                                     onClick={tab=index;scope.launch { drawerState.close() }},
                                     icon={Icon(item.second,contentDescription=null,modifier=Modifier.size(21.dp))},
@@ -161,7 +163,7 @@ private fun AscendAppContent(repo: LocalRepository) {
                                         unselectedIconColor=Muted,unselectedTextColor=Muted
                                     ),
                                     shape=RoundedCornerShape(14.dp),
-                                    modifier=Modifier.fillMaxWidth().height(50.dp)
+                                    modifier=Modifier.fillMaxWidth().height(57.dp)
                                 )
                             }
                         }
@@ -199,23 +201,29 @@ private fun AscendAppContent(repo: LocalRepository) {
                     )
                 }
             ) { pad ->
-                when(tab) {
-                    0 -> Home(Modifier.padding(pad), habits, tasks, goals, sessions, repo, progression, homeWidgets) { tab = it }
-                    1 -> SportPage(Modifier.padding(pad), sessions, repo, rewards, ::grant)
-                    2 -> HabitsPage(Modifier.padding(pad), habits, repo, rewards, ::grant)
-                    3 -> TasksPage(Modifier.padding(pad), tasks, repo, rewards, ::grant)
-                    4 -> GoalsPage(Modifier.padding(pad), goals, repo, rewards, ::grant)
-                    5 -> RoutinePage(Modifier.padding(pad), routines, repo, rewards) { key, xp, coins -> grant(key, xp, coins); progression = repo.progression() }
-                    6 -> PlannerPage(Modifier.padding(pad), plannerEntries, repo)
-                    7 -> ProfilePage(Modifier.padding(pad), profile, { profile = it; repo.saveProfile(it) }, progression, habits, tasks, goals, sessions, repo)
-                    8 -> StatsPage(Modifier.padding(pad), habits, tasks, goals, sessions, routines, plannerEntries, progression, profile.dailyTarget)
-                    9 -> ChallengesPage(Modifier.padding(pad), challengeItems, repo) { key, xp, coins -> grant(key, xp, coins); progression = repo.progression() }
-                    10 -> SettingsPage(Modifier.padding(pad), repo, { AscendAccent.color = it }, { homeWidgets = it })
-                    11 -> GuidePage(Modifier.padding(pad), BuildConfig.EXPERIMENTAL_BUILD) { destination -> tab = destination }
-                    12 -> NalaPage(Modifier.padding(pad), progression, habits, tasks, goals, sessions, routines)
-                    13 -> AdminPage(Modifier.padding(pad), habits, tasks, goals, sessions, routines, plannerEntries, challengeItems, repo, progression, rewards, profile,
-                        { profile = it; repo.saveProfile(it) }, { progression = repo.progression() }, { rewards = it; repo.saveRewards(it) })
-                    else -> ShopPage(Modifier.padding(pad), repo, progression, { progression = repo.progression() })
+                Box(Modifier.fillMaxSize()) {
+                    when(tab) {
+                        0 -> Home(Modifier.padding(pad), habits, tasks, goals, sessions, repo, progression, homeWidgets) { tab = it }
+                        1 -> SportPage(Modifier.padding(pad), sessions, repo, rewards, ::grant)
+                        2 -> HabitsPage(Modifier.padding(pad), habits, repo, rewards, ::grant)
+                        3 -> TasksPage(Modifier.padding(pad), tasks, repo, rewards, ::grant)
+                        4 -> GoalsPage(Modifier.padding(pad), goals, repo, rewards, ::grant)
+                        5 -> RoutinePage(Modifier.padding(pad), routines, repo, rewards) { key, xp, coins -> grant(key, xp, coins); progression = repo.progression() }
+                        6 -> PlannerPage(Modifier.padding(pad), plannerEntries, repo)
+                        7 -> ProfilePage(Modifier.padding(pad), profile, { profile = it; repo.saveProfile(it) }, progression, habits, tasks, goals, sessions, repo)
+                        8 -> StatsPage(Modifier.padding(pad), habits, tasks, goals, sessions, routines, plannerEntries, progression, profile.dailyTarget)
+                        9 -> ChallengesPage(Modifier.padding(pad), challengeItems, repo) { key, xp, coins -> grant(key, xp, coins); progression = repo.progression() }
+                        10 -> SettingsPage(Modifier.padding(pad), repo, { AscendAccent.color = it }, { homeWidgets = it })
+                        11 -> GuidePage(Modifier.padding(pad), BuildConfig.EXPERIMENTAL_BUILD) { destination -> tab = destination }
+                        12 -> NalaPage(Modifier.padding(pad), progression, habits, tasks, goals, sessions, routines)
+                        13 -> AdminPage(Modifier.padding(pad), habits, tasks, goals, sessions, plannerEntries, challengeItems, repo, progression, rewards, profile,
+                            { profile = it; repo.saveProfile(it) }, { progression = repo.progression() }, { rewards = it; repo.saveRewards(it) })
+                        else -> ShopPage(Modifier.padding(pad), repo, progression, { progression = repo.progression() })
+                    }
+                    if(tab != 12) NalaFloatingCompanion(
+                        currentTab=tab,
+                        onOpenChat={ tab=12 }
+                    )
                 }
             }
         }

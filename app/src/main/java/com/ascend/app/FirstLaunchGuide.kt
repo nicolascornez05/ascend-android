@@ -49,6 +49,15 @@ fun FirstLaunchSetup(initialProfile:UserProfile,onComplete:(UserProfile,String)-
         }
         LinearProgressIndicator(progress={(step+1)/5f},modifier=Modifier.fillMaxWidth(),color=IntroBlue,trackColor=IntroLine)
         Text(titles[step],color=IntroText,fontSize=29.sp,fontWeight=FontWeight.Bold)
+        Card(colors=CardDefaults.cardColors(containerColor=IntroCard),shape=RoundedCornerShape(18.dp),border=androidx.compose.foundation.BorderStroke(1.dp,IntroLine)) {
+            Row(Modifier.fillMaxWidth().padding(11.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                NalaMascot(Modifier.size(58.dp),mood=if(step>=3) 1 else 0)
+                Column(verticalArrangement=Arrangement.spacedBy(3.dp)) {
+                    Text("Nala · Ton guide",color=Color(0xFFFFA1C8),fontSize=11.sp,fontWeight=FontWeight.Bold)
+                    Text(listOf("Bienvenue ! Je vais t'accompagner pour découvrir ASCEND.","Présente-toi : ces informations servent à personnaliser ton espace.","Choisis tes priorités. On progresse à ton rythme.","Configure ton rythme et ton apparence, sans pression.","Tout est prêt ! Je serai disponible depuis les pages de l'application.")[step],color=IntroText,fontSize=11.sp,lineHeight=15.sp)
+                }
+            }
+        }
         when(step) {
             0 -> Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
                 Text("Avant de commencer, configurons ASCEND selon tes habitudes et tes objectifs.",color=IntroMuted,fontSize=14.sp)
