@@ -100,7 +100,7 @@ private data class NalaChatMessage(val fromUser:Boolean,val text:String,val typi
 private fun nalaAnswer(question:String,p:Progression,habits:Int,tasks:Int,goals:Int,sessions:Int,routines:Int,previous:String,prefs:NalaPreferences):String {
  val q=question.lowercase().trim()
  val greeting=listOf("bonjour","salut","coucou","hello","hey","yo").any{q==it || q.startsWith("$it ")}
- return when {
+ val response = when {
   greeting -> prefs.greeting
   listOf("ça va","ca va","comment vas-tu","comment tu vas","tu vas bien").any{q.contains(it)} -> "Moi, je suis toujours prête à discuter avec toi ! Mais surtout, comment toi tu te sens aujourd'hui ? Bonne journée, journée compliquée, ou un peu des deux ?"
   listOf("tu fais quoi","que fais-tu","tu fais quoi de beau","quoi de neuf chez toi").any{q.contains(it)} -> "Je suis tranquillement avec toi, prête à écouter tes histoires ou à t'aider dans ASCEND. Et toi, qu'est-ce que tu fais en ce moment ?"
@@ -124,6 +124,13 @@ private fun nalaAnswer(question:String,p:Progression,habits:Int,tasks:Int,goals:
   listOf("motivation","motivé","difficile","abandon").any{q.contains(it)} -> "Tu as le droit de ralentir. La constance ne signifie pas tout réussir chaque jour. Fais une petite chose si tu en as l'énergie, sinon récupère."
   q.length < 3 -> "Je t'écoute. Tu peux m'en dire un peu plus ?"
   else -> prefs.customFallback
+ }
+ return when {
+  !prefs.smallTalk && (q in listOf("salut","bonjour","coucou","hello","hey") || q.contains("tu fais quoi") || q.contains("ça va") || q.contains("ca va")) -> "Je suis surtout configurée pour t'aider dans ASCEND. Tu peux me demander de préparer tes tâches, objectifs, habitudes ou projets."
+  prefs.tone.contains("motivant",ignoreCase=true) -> response + " On avance étape par étape."
+  prefs.tone.contains("formel",ignoreCase=true) -> response.replace("Coucou !","Bonjour.")
+  prefs.tone.contains("humour",ignoreCase=true) -> response + " Nala approuve cette petite avancée."
+  else -> response
  }
 }
 
