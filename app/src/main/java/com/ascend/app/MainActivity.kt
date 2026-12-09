@@ -169,7 +169,7 @@ private fun AscendAppContent(repo: LocalRepository) {
                             Icon(Icons.Filled.Security,null,tint=Blue,modifier=Modifier.size(16.dp))
                             Spacer(Modifier.width(8.dp))
                             Text("100 % local · hors ligne",color=Muted,fontSize=10.sp,modifier=Modifier.weight(1f))
-                            Text(if(BuildConfig.EXPERIMENTAL_BUILD) "V1.0 BETA" else "V1.0 STABLE",color=Blue,fontSize=9.sp,fontWeight=FontWeight.Bold)
+                            Text(if(BuildConfig.EXPERIMENTAL_BUILD) "V1 EXPÉRIMENTAL" else "V1 STABLE",color=Blue,fontSize=9.sp,fontWeight=FontWeight.Bold)
                         }
                     }
                 }
@@ -233,7 +233,7 @@ private fun Home(modifier: Modifier, habits: List<Habit>, tasks: List<TaskItem>,
                 AscendBrandMark(34.dp)
                 Text("ASCEND",color=White,fontSize=15.sp,fontWeight=FontWeight.Black,letterSpacing=3.sp)
                 Surface(color=Color(0xFF132B4C),shape=RoundedCornerShape(7.dp)) {
-                    Text("BETA",color=Blue,fontSize=9.sp,fontWeight=FontWeight.Bold,modifier=Modifier.padding(horizontal=7.dp,vertical=4.dp))
+                    Text("EXPÉRIMENTAL",color=Blue,fontSize=9.sp,fontWeight=FontWeight.Bold,modifier=Modifier.padding(horizontal=7.dp,vertical=4.dp))
                 }
             }
             Text("Construis ta constance.",color=White,fontSize=27.sp,fontWeight=FontWeight.Bold)
