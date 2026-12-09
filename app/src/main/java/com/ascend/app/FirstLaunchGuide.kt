@@ -15,11 +15,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 private val IntroBg=Color(0xFF05070B)
-private val IntroCard=Color(0xFF0D1420)
-private val IntroBlue=Color(0xFF246BFF)
+private val IntroCard=Color(0xFF101A29)
+private val IntroBlue=Color(0xFF367BFF)
 private val IntroText=Color(0xFFF4F7FF)
 private val IntroMuted=Color(0xFF8795A8)
-private val IntroLine=Color(0xFF1C2A3D)
+private val IntroLine=Color(0xFF24364D)
 
 @Composable
 fun FirstLaunchSetup(initialProfile:UserProfile,onComplete:(UserProfile,String)->Unit) {
@@ -48,7 +48,7 @@ fun FirstLaunchSetup(initialProfile:UserProfile,onComplete:(UserProfile,String)-
             Text("${step+1} / 5",color=IntroMuted,fontSize=12.sp)
         }
         LinearProgressIndicator(progress={(step+1)/5f},modifier=Modifier.fillMaxWidth(),color=IntroBlue,trackColor=IntroLine)
-        Text(titles[step],color=IntroText,fontSize=25.sp,fontWeight=FontWeight.Bold)
+        Text(titles[step],color=IntroText,fontSize=29.sp,fontWeight=FontWeight.Bold)
         when(step) {
             0 -> Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
                 Text("Avant de commencer, configurons ASCEND selon tes habitudes et tes objectifs.",color=IntroMuted,fontSize=14.sp)
@@ -121,7 +121,7 @@ private fun IntroField(label:String,value:String,onChange:(String)->Unit,max:Int
 }
 @Composable
 private fun IntroInfo(title:String,description:String) {
-    Card(colors=CardDefaults.cardColors(containerColor=IntroCard),shape=RoundedCornerShape(17.dp),border=androidx.compose.foundation.BorderStroke(1.dp,IntroLine)) {
+    Card(colors=CardDefaults.cardColors(containerColor=IntroCard),shape=RoundedCornerShape(21.dp),border=androidx.compose.foundation.BorderStroke(1.dp,IntroLine)) {
         Column(Modifier.fillMaxWidth().padding(14.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
             Text(title,color=IntroBlue,fontWeight=FontWeight.SemiBold,fontSize=12.sp)
             Text(description,color=IntroText,fontSize=12.sp)
