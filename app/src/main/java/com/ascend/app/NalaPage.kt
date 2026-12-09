@@ -123,23 +123,123 @@ private fun nalaAnswer(question:String,p:Progression,habits:Int,tasks:Int,goals:
  }
 }
 
+
+private data class NalaActionDraft(val title:String,val type:String,val detail:String="",val checked:Boolean=true)
 @Composable
-fun NalaPage(modifier:Modifier=Modifier,progression:Progression,habits:List<Habit>,tasks:List<TaskItem>,goals:List<Goal>,sessions:List<SportSession>,routines:List<Routine>) {
- val doneHabits=habits.count{it.completedOn==java.time.LocalDate.now().toString()}
+fun NalaPage(
+ modifier:Modifier=Modifier,
+ progression:Progression,
+ habits:MutableList<Habit>,
+ tasks:MutableList<TaskItem>,
+ goals:MutableList<Goal>,
+ sessions:List<SportSession>,
+ routines:MutableList<Routine>,
+ plannerEntries:MutableList<PlannerEntry>,
+ challenges:MutableList<Challenge>,
+ repo:LocalRepository,
+ onProgressionChanged:()->Unit
+) {
+ val doneHabits=habits.count{it.completedOn==repo.today()}
  val openTasks=tasks.count{!it.done}
  val messages=remember{androidx.compose.runtime.mutableStateListOf<NalaChatMessage>()}
  var draft by remember{mutableStateOf("")}
  var typingIndex by remember{mutableIntStateOf(-1)}
  var lastUserMessage by remember{mutableStateOf("")}
+ var pendingActions by remember{mutableStateOf<List<NalaActionDraft>>(emptyList())}
+ var deleteTarget by remember{mutableStateOf<String?>(null)}
+ var deleteType by remember{mutableStateOf("")}
+ var showDeleteConfirm by remember{mutableStateOf(false)}
+ val selectedActions=remember{androidx.compose.runtime.mutableStateListOf<Int>()}
  val listState=androidx.compose.foundation.lazy.rememberLazyListState()
+
+ fun reply(text:String) {
+  messages.add(NalaChatMessage(false,"",true))
+  typingIndex=messages.lastIndex
+  lastUserMessage=text
+ }
+ fun makePlan(text:String) {
+  val q=text.lowercase()
+  val projectName=text.substringAfter("projet", "").trim().ifBlank { text.substringAfter("créer", "").trim().ifBlank { text.substringAfter("creer", "").trim() } }.take(50).ifBlank { "Mon nouveau projet" }
+  val plan=when {
+   listOf("sport","forme","muscle","courir","course").any{q.contains(it)} -> listOf(
+    NalaActionDraft("Définir un objectif sportif","goal","Progression sportive sur 30 jours"),
+    NalaActionDraft("Prévoir 3 séances adaptées","task","Planifier trois séances progressives"),
+    NalaActionDraft("Créer une routine d'échauffement","routine","Échauffement de 10 minutes"),
+    NalaActionDraft("Bloquer un créneau de préparation","planner","Préparation du projet sportif")
+   )
+   listOf("maison","déménagement","demenagement","rangement","ménage","menage").any{q.contains(it)} -> listOf(
+    NalaActionDraft("Définir le résultat à atteindre","goal","Organisation de la maison"),
+    NalaActionDraft("Faire l'inventaire et les priorités","task","Lister les choses à organiser"),
+    NalaActionDraft("Trier une zone pendant 15 minutes","task","Première étape concrète"),
+    NalaActionDraft("Prévoir un créneau de rangement","planner","Session dédiée au projet")
+   )
+   listOf("travail","emploi","cv","candidature","formation").any{q.contains(it)} -> listOf(
+    NalaActionDraft("Définir l'objectif professionnel","goal","Faire avancer mon projet professionnel"),
+    NalaActionDraft("Mettre à jour mon CV","task","Préparer une version à jour du CV"),
+    NalaActionDraft("Rechercher des opportunités","task","Identifier des offres pertinentes"),
+    NalaActionDraft("Prévoir un créneau de candidature","planner","Session de recherche et candidature")
+   )
+   listOf("apprendre","apprentissage","compétence","competence","étudier","etudier").any{q.contains(it)} -> listOf(
+    NalaActionDraft("Définir la compétence à acquérir","goal","Apprentissage progressif"),
+    NalaActionDraft("Préparer les ressources nécessaires","task","Rassembler les supports"),
+    NalaActionDraft("Créer une routine d'apprentissage","routine","20 minutes de pratique"),
+    NalaActionDraft("Faire un premier bilan","planner","Évaluer les progrès")
+   )
+   else -> listOf(
+    NalaActionDraft("Définir le résultat attendu","goal","Objectif principal : $projectName"),
+    NalaActionDraft("Découper le projet en premières étapes","task","Lister les actions indispensables"),
+    NalaActionDraft("Identifier les ressources nécessaires","task","Préparer le matériel et les informations"),
+    NalaActionDraft("Planifier une première session","planner","Démarrage du projet"),
+    NalaActionDraft("Créer une routine de suivi","routine","Faire un point régulier sur l'avancement")
+   )
+  }
+  pendingActions=plan
+  selectedActions.clear()
+  selectedActions.addAll(plan.indices)
+  messages.add(NalaChatMessage(false,"Je peux préparer ce projet dans ASCEND. J'ai construit une première proposition avec un objectif et des actions concrètes. Vérifie la liste, décoche ce que tu ne souhaites pas, puis appuie sur « Créer la sélection ». Rien ne sera ajouté avant ta validation."))
+ }
+ fun createSelected() {
+  val chosen=pendingActions.filterIndexed{i,_->i in selectedActions}
+  if(chosen.isEmpty()) return
+  val projectTitle=lastUserMessage.substringAfter("projet","").trim().ifBlank { "Projet personnel" }.take(55)
+  val projectId=repo.nextId()
+  chosen.forEach { action ->
+   when(action.type) {
+    "goal" -> { val item=Goal(repo.nextId(),projectTitle,1,0,description=action.detail,category="Projet",unit="étapes",motivation="Projet préparé avec Nala");goals.add(item) }
+    "task" -> { val item=TaskItem(repo.nextId(),action.title,description=action.detail,category="Projet",priority="Normale",notes="Projet Nala #$projectId");tasks.add(item) }
+    "routine" -> routines.add(Routine(repo.nextId(),action.title,daysMask=127,description=action.detail,category="Projet",durationMinutes=15))
+    "planner" -> plannerEntries.add(PlannerEntry(repo.nextId(),action.title,repo.today(),"18:00",category="Projet",description=action.detail,priority="Normale"))
+   }
+  }
+  repo.saveGoals(goals.toList());repo.saveTasks(tasks.toList());repo.saveRoutines(routines.toList());repo.savePlannerEntries(plannerEntries.toList())
+  pendingActions=emptyList();selectedActions.clear()
+  reply("C'est créé ! J'ai ajouté les éléments sélectionnés dans tes modules Objectifs, Tâches, Routines et Planning. Tu peux les retrouver dans le menu ASCEND et les modifier comme les autres éléments.")
+ }
  fun sendMessage() {
   val question=draft.trim()
   if(question.isBlank() || typingIndex>=0) return
   draft=""
   messages.add(NalaChatMessage(true,question))
   lastUserMessage=question
-  messages.add(NalaChatMessage(false,"",true))
-  typingIndex=messages.lastIndex
+  val q=question.lowercase()
+  when {
+   listOf("supprime","supprimer","efface","effacer","enlève","enlever","delete").any{q.contains(it)} -> {
+    deleteTarget=question.substringAfterLast(" ").trim().ifBlank{"élément"}
+    deleteType=when {
+     q.contains("habitude") -> "habitudes"
+     q.contains("tâche") || q.contains("tache") -> "tâches"
+     q.contains("objectif") || q.contains("projet") -> "objectifs et projets"
+     q.contains("routine") -> "routines"
+     q.contains("planning") || q.contains("événement") || q.contains("evenement") -> "événements du planning"
+     q.contains("défi") || q.contains("defi") -> "défis"
+     else -> "élément correspondant"
+    }
+    showDeleteConfirm=true
+    reply("Je peux supprimer les $deleteType correspondant à ta demande. Vérifie bien avant de confirmer : cette action est irréversible.")
+   }
+   listOf("crée","cree","créer","creer","prépare","prepare","organise","organiser","planifie","planifier","monter un projet","nouveau projet").any{q.contains(it)} -> makePlan(question)
+   else -> reply(question)
+  }
  }
  LaunchedEffect(messages.size,typingIndex) {
   if(messages.isNotEmpty()) listState.animateScrollToItem(messages.lastIndex)
@@ -147,11 +247,7 @@ fun NalaPage(modifier:Modifier=Modifier,progression:Progression,habits:List<Habi
   if(index>=0 && index<messages.size) {
    val answer=nalaAnswer(messages[index-1].text,progression,doneHabits,openTasks,goals.size,sessions.size,routines.size,lastUserMessage)
    var shown=""
-   answer.forEach { ch ->
-    shown+=ch
-    messages[index]=NalaChatMessage(false,shown,true)
-    kotlinx.coroutines.delay(17)
-   }
+   answer.forEach { ch -> shown+=ch;messages[index]=NalaChatMessage(false,shown,true);kotlinx.coroutines.delay(17) }
    messages[index]=NalaChatMessage(false,answer,false)
    typingIndex=-1
   }
@@ -161,10 +257,10 @@ fun NalaPage(modifier:Modifier=Modifier,progression:Progression,habits:List<Habi
    NalaMascot(Modifier.size(54.dp),mood=1)
    Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(2.dp)) {
     Text("Nala",color=AscendTheme.text,fontSize=21.sp,fontWeight=FontWeight.Bold)
-    Text("Ton compagnon ASCEND · hors ligne",color=AscendTheme.muted,fontSize=10.sp)
+    Text("Ton assistante ASCEND · hors ligne",color=AscendTheme.muted,fontSize=10.sp)
    }
    Surface(color=AscendTheme.selected,shape=RoundedCornerShape(20.dp)) {
-    Text("Niv. " + (progression.xp/100+1),Modifier.padding(horizontal=11.dp,vertical=7.dp),color=AscendTheme.accent,fontSize=10.sp,fontWeight=FontWeight.Bold)
+    Text("Niv. "+(progression.xp/100+1),Modifier.padding(horizontal=11.dp,vertical=7.dp),color=AscendTheme.accent,fontSize=10.sp,fontWeight=FontWeight.Bold)
    }
   }
   HorizontalDivider(color=AscendTheme.outline)
@@ -174,8 +270,7 @@ fun NalaPage(modifier:Modifier=Modifier,progression:Progression,habits:List<Habi
      Surface(color=AscendTheme.surface,shape=RoundedCornerShape(5.dp,18.dp,18.dp,18.dp),border=androidx.compose.foundation.BorderStroke(1.dp,AscendTheme.outline)) {
       Column(Modifier.padding(13.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
        Text("Nala",color=Color(0xFFFFA1C8),fontSize=10.sp,fontWeight=FontWeight.Bold)
-       Text("Coucou ! Pose-moi une question sur ASCEND, tes habitudes ou ta progression. Je te répondrai avec les informations de ton application.",color=AscendTheme.text,fontSize=13.sp,lineHeight=19.sp)
-       Text("Tes données restent sur ton appareil.",color=AscendTheme.muted,fontSize=9.sp)
+       Text("Je peux t'aider à transformer une idée en projet, préparer des tâches, objectifs, routines et événements, ou gérer tes éléments existants. Je te demanderai toujours confirmation avant une création groupée ou une suppression.",color=AscendTheme.text,fontSize=13.sp,lineHeight=19.sp)
       }
      }
     }
@@ -183,11 +278,9 @@ fun NalaPage(modifier:Modifier=Modifier,progression:Progression,habits:List<Habi
    if(messages.isEmpty()) item {
     Column(verticalArrangement=Arrangement.spacedBy(7.dp)) {
      Text("ESSAIE PAR EXEMPLE",color=AscendTheme.muted,fontSize=9.sp,fontWeight=FontWeight.Bold,letterSpacing=1.2.sp)
-     Row(horizontalArrangement=Arrangement.spacedBy(7.dp)) {
-      listOf("Comment gagner de l'XP ?","Mes progrès","Un conseil").forEach { q ->
-       Surface(modifier=Modifier.clickable{draft=q},color=AscendTheme.selected,shape=RoundedCornerShape(18.dp),border=androidx.compose.foundation.BorderStroke(1.dp,AscendTheme.outline)) {
-        Text(q,Modifier.padding(horizontal=10.dp,vertical=9.dp),color=AscendTheme.text,fontSize=10.sp)
-       }
+     listOf("Prépare-moi un projet sportif","Aide-moi à organiser ma semaine","Je veux créer une nouvelle habitude").forEach { q ->
+      Surface(modifier=Modifier.fillMaxWidth().clickable{draft=q},color=AscendTheme.surface,shape=RoundedCornerShape(14.dp),border=androidx.compose.foundation.BorderStroke(1.dp,AscendTheme.outline)) {
+       Row(Modifier.padding(12.dp),verticalAlignment=Alignment.CenterVertically) { Text(q,color=AscendTheme.text,fontSize=12.sp,modifier=Modifier.weight(1f));Icon(Icons.Filled.ChevronRight,null,tint=AscendTheme.accent) }
       }
      }
     }
@@ -195,20 +288,56 @@ fun NalaPage(modifier:Modifier=Modifier,progression:Progression,habits:List<Habi
    items(messages.size) { i ->
     val msg=messages[i]
     Row(Modifier.fillMaxWidth(),horizontalArrangement=if(msg.fromUser) Arrangement.End else Arrangement.Start,verticalAlignment=Alignment.Bottom) {
-     if(!msg.fromUser) NalaMascot(Modifier.size(34.dp),mood=1)
+     if(!msg.fromUser) NalaMascot(Modifier.size(32.dp),mood=1)
      Surface(color=if(msg.fromUser) AscendTheme.selected else AscendTheme.surface,shape=if(msg.fromUser) RoundedCornerShape(18.dp,5.dp,18.dp,18.dp) else RoundedCornerShape(5.dp,18.dp,18.dp,18.dp),border=androidx.compose.foundation.BorderStroke(1.dp,AscendTheme.outline),modifier=Modifier.widthIn(max=300.dp)) {
       Text(msg.text+(if(msg.typing) " ▍" else ""),Modifier.padding(horizontal=13.dp,vertical=11.dp),color=AscendTheme.text,fontSize=13.sp,lineHeight=19.sp)
+     }
+    }
+   }
+   if(pendingActions.isNotEmpty()) item {
+    Card(colors=CardDefaults.cardColors(containerColor=AscendTheme.surface),shape=RoundedCornerShape(18.dp),border=androidx.compose.foundation.BorderStroke(1.dp,AscendTheme.outline)) {
+     Column(Modifier.fillMaxWidth().padding(13.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+      Text("PROPOSITION DE NALA",color=AscendTheme.accent,fontWeight=FontWeight.Bold,fontSize=10.sp,letterSpacing=1.sp)
+      Text("Coche les éléments à ajouter",color=AscendTheme.text,fontWeight=FontWeight.SemiBold,fontSize=14.sp)
+      pendingActions.forEachIndexed { index,action ->
+       Row(verticalAlignment=Alignment.CenterVertically) {
+        Checkbox(checked=index in selectedActions,onCheckedChange={checked->if(checked)selectedActions.add(index) else selectedActions.remove(index)})
+        Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(2.dp)) {
+         Text(action.title,color=AscendTheme.text,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
+         Text(action.type.uppercase()+" · "+action.detail,color=AscendTheme.muted,fontSize=10.sp)
+        }
+       }
+      }
+      Button(onClick={createSelected()},enabled=selectedActions.isNotEmpty(),modifier=Modifier.fillMaxWidth()) { Icon(Icons.Filled.Add,null);Spacer(Modifier.width(6.dp));Text("Créer la sélection") }
+      TextButton(onClick={pendingActions=emptyList();selectedActions.clear()},modifier=Modifier.align(Alignment.End)) { Text("Annuler",color=AscendTheme.muted) }
      }
     }
    }
   }
   Surface(color=AscendTheme.surface,tonalElevation=3.dp) {
    Row(Modifier.fillMaxWidth().padding(horizontal=12.dp,vertical=9.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-    TextField(value=draft,onValueChange={draft=it},modifier=Modifier.weight(1f),placeholder={Text("Écris à Nala...",color=AscendTheme.muted,fontSize=13.sp)},shape=RoundedCornerShape(24.dp),singleLine=true,enabled=typingIndex<0,keyboardOptions=KeyboardOptions(imeAction=ImeAction.Send),keyboardActions=KeyboardActions(onSend={sendMessage()}),colors=TextFieldDefaults.colors(focusedContainerColor=AscendTheme.background,unfocusedContainerColor=AscendTheme.background,disabledContainerColor=AscendTheme.background,focusedTextColor=AscendTheme.text,unfocusedTextColor=AscendTheme.text,cursorColor=AscendTheme.accent,focusedIndicatorColor=Color.Transparent,unfocusedIndicatorColor=Color.Transparent))
-    IconButton(onClick={sendMessage()},enabled=draft.isNotBlank() && typingIndex<0,modifier=Modifier.size(48.dp).background(if(draft.isNotBlank() && typingIndex<0) AscendTheme.accent else AscendTheme.outline,RoundedCornerShape(50))) {
-     Icon(Icons.Filled.Send,contentDescription="Envoyer",tint=Color.White)
-    }
+    TextField(value=draft,onValueChange={draft=it},modifier=Modifier.weight(1f),placeholder={Text("Écris à Nala...",color=AscendTheme.muted,fontSize=13.sp)},shape=RoundedCornerShape(24.dp),singleLine=true,enabled=typingIndex<0,keyboardOptions=androidx.compose.foundation.text.KeyboardOptions(imeAction=androidx.compose.ui.text.input.ImeAction.Send),keyboardActions=androidx.compose.foundation.text.KeyboardActions(onSend={sendMessage()}),colors=TextFieldDefaults.colors(focusedContainerColor=AscendTheme.background,unfocusedContainerColor=AscendTheme.background,disabledContainerColor=AscendTheme.background,focusedTextColor=AscendTheme.text,unfocusedTextColor=AscendTheme.text,cursorColor=AscendTheme.accent,focusedIndicatorColor=Color.Transparent,unfocusedIndicatorColor=Color.Transparent))
+    IconButton(onClick={sendMessage()},enabled=draft.isNotBlank()&&typingIndex<0,modifier=Modifier.size(48.dp).background(if(draft.isNotBlank()&&typingIndex<0)AscendTheme.accent else AscendTheme.outline,RoundedCornerShape(50))) { Icon(Icons.Filled.Send,contentDescription="Envoyer",tint=Color.White) }
    }
   }
  }
+ if(showDeleteConfirm) AlertDialog(
+  onDismissRequest={showDeleteConfirm=false},
+  containerColor=AscendTheme.surface,
+  title={Text("Confirmer la suppression ?",color=AscendTheme.text)},
+  text={Text("Nala va supprimer les $deleteType. Cette action ne peut pas être annulée.",color=AscendTheme.muted)},
+  confirmButton={TextButton(onClick={
+   when(deleteType) {
+    "habitudes"->{habits.clear();repo.saveHabits(habits.toList())}
+    "tâches"->{tasks.clear();repo.saveTasks(tasks.toList())}
+    "objectifs et projets"->{goals.removeAll{it.category=="Projet" || it.category=="Personnel"};repo.saveGoals(goals.toList())}
+    "routines"->{routines.clear();repo.saveRoutines(routines.toList())}
+    "événements du planning"->{plannerEntries.clear();repo.savePlannerEntries(plannerEntries.toList())}
+    "défis"->{challenges.clear();repo.saveChallenges(challenges.toList())}
+   }
+   showDeleteConfirm=false
+   reply("C'est fait. Les éléments sélectionnés ont été supprimés du stockage local d'ASCEND.")
+  }) { Text("Supprimer",color=AscendTheme.danger) }},
+  dismissButton={TextButton(onClick={showDeleteConfirm=false}){Text("Annuler",color=AscendTheme.muted)}}
+ )
 }
