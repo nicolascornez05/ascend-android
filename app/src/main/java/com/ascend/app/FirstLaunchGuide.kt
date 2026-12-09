@@ -144,7 +144,7 @@ private fun IntroInfo(title:String,description:String) {
 private data class GuideTopic(val title:String,val section:String,val description:String,val howTo:String,val destination:Int?)
 
 @Composable
-fun GuidePage(modifier:Modifier,experimental:Boolean,onNavigate:(Int)->Unit) {
+fun GuidePage(modifier:Modifier,onNavigate:(Int)->Unit) {
     val topics=buildList {
         add(GuideTopic("Accueil","Navigation","L'accueil résume ta journée et ta progression. Les cartes dépendent des modules que tu as choisis d'afficher.","Consulte les habitudes du jour, les tâches restantes, les objectifs et les accès rapides. Utilise le bouton menu en haut à gauche pour changer de rubrique.",0))
         add(GuideTopic("Menu latéral","Navigation","Le menu vertical donne accès à toutes les rubriques d'ASCEND.","Appuie sur le bouton hamburger en haut à gauche. Sélectionne une rubrique ; le menu se referme automatiquement. Le bandeau du haut affiche la page ouverte.",null))
@@ -160,7 +160,6 @@ fun GuidePage(modifier:Modifier,experimental:Boolean,onNavigate:(Int)->Unit) {
         add(GuideTopic("Paramètres","Personnalisation","Les paramètres permettent d'adapter l'apparence et l'organisation de l'application.","Choisis un thème, règle les cartes visibles sur l'accueil et consulte les options de sauvegarde ou de gestion des données disponibles dans cette version.",10))
         add(GuideTopic("XP, niveaux et pièces","Progression","Les actions prises en charge peuvent attribuer des points d'expérience et des pièces virtuelles.","L'XP fait progresser ton niveau. Les pièces servent à acheter des éléments cosmétiques dans la boutique. Les récompenses sont locales et ne représentent pas de l'argent réel.",null))
         add(GuideTopic("Boutique","Personnalisation","La boutique propose des éléments cosmétiques à débloquer avec les pièces gagnées dans l'application.","Parcours les avatars, cadres, titres, icônes et thèmes. Achète avec les pièces virtuelles puis équipe les éléments depuis la boutique ou ton profil. Aucun paiement réel n'est demandé.",if(experimental)13 else 12))
-        if(experimental) add(GuideTopic("Administration BETA","Outils expérimentaux","Le panneau d'administration est réservé aux versions expérimentales et sert à tester les réglages internes.","Utilise-le uniquement pour les tests. Certaines actions peuvent effacer des données locales ou réinitialiser la progression. Il n'est pas proposé dans la version stable.",12))
         add(GuideTopic("Données et confidentialité","À savoir","ASCEND est conçu pour fonctionner sans compte et sans serveur obligatoire.","Les informations restent dans le stockage local de l'application. Désinstaller l'application ou effacer ses données Android peut supprimer ces informations. Utilise les fonctions de sauvegarde disponibles dans les paramètres pour conserver une copie.",10))
     }
     LazyColumn(modifier.fillMaxSize().background(IntroBg),contentPadding=PaddingValues(18.dp),verticalArrangement=Arrangement.spacedBy(11.dp)) {
@@ -193,16 +192,11 @@ fun GuidePage(modifier:Modifier,experimental:Boolean,onNavigate:(Int)->Unit) {
 fun NalaWelcomeScreen(onBegin: () -> Unit) {
     val messages = remember {
         listOf(
-            "Salut ! Moi, c'est Nala. Avant que tu configures ASCEND, je veux te montrer comment je peux t'accompagner. Installe-toi, je vais tout t'expliquer.",
-            "Je suis ton compagnon intégré à ASCEND. Tu peux m'ouvrir depuis ma rubrique dans le menu ou grâce à mon petit raccourci flottant. Tu peux m'écrire naturellement : une question, une idée, une tâche à organiser ou simplement quelques mots sur ta journée.",
-            "Je fonctionne directement sur ton appareil, même sans connexion Internet. Mes réponses viennent d'un moteur local et de scénarios intégrés : je peux discuter, donner des conseils simples et utiliser les informations déjà enregistrées dans ASCEND. Je ne suis pas un service d'intelligence artificielle connecté au cloud et je ne connais pas automatiquement tout ce qui se passe dans ta vie.",
-            "Je peux t'aider à organiser ton quotidien. Selon ta demande, je peux préparer des tâches, des habitudes, des objectifs, des routines ou des éléments de planning et de défi. Quand une action est proposée, vérifie son contenu puis valide-la avant qu'elle soit ajoutée. Tu gardes le contrôle de tes données et de ce qui est enregistré.",
-            "Je peux aussi consulter les informations disponibles dans ASCEND pour te répondre : tes tâches en attente, tes habitudes validées, tes objectifs, tes séances, ton niveau, ton XP et tes pièces. Plus tu renseignes correctement l'application, plus mes réponses liées à ton activité peuvent être pertinentes.",
-            "Tes actions dans ASCEND peuvent te faire gagner de l'expérience et des pièces virtuelles. L'XP fait évoluer ton niveau et les pièces permettent de débloquer des éléments cosmétiques dans la boutique. Ces pièces n'ont aucune valeur monétaire et ne sont pas de l'argent réel.",
-            "Tu peux personnaliser ma façon de te parler dans mes paramètres : ton, personnalité, vitesse d'écriture, petits échanges et certaines réponses. Je peux afficher une animation pendant que je prépare ma réponse. Ces réglages restent enregistrés localement sur ton appareil.",
-            "Dans les versions expérimentales, des outils de test supplémentaires peuvent être disponibles. Le mode debug sert à examiner certains éléments de mon fonctionnement. Le mode Dark Nala permet d'ajuster manuellement l'XP et les pièces après saisie du code PIN. Les actions sensibles de l'administration sont également protégées par ce code.",
-            "Une précision importante : je peux me tromper ou ne pas comprendre une phrase. Reformule simplement ta demande ou utilise directement les rubriques d'ASCEND. Je ne remplace pas un professionnel, je ne réalise pas d'actions en dehors de l'application et je ne peux pas garantir qu'une suggestion soit toujours adaptée.",
-            "Voilà, tu sais maintenant comment je fonctionne. La suite, c'est ton espace : tu vas pouvoir créer ton profil, choisir tes priorités et régler ASCEND à ton rythme. Je resterai accessible pendant ton aventure. À toi de jouer !"
+            "Salut ! Moi, c'est Nala. Je suis ton compagnon intégré à ASCEND. Je vais te montrer rapidement comment je peux t'aider.",
+            "Tu peux me parler naturellement : poser une question, partager ta journée ou demander de préparer des tâches, habitudes, objectifs, routines et événements. Tu gardes toujours la main sur les éléments proposés avant leur création.",
+            "Je fonctionne localement sur ton appareil, même sans Internet. Mes réponses viennent d'un moteur intégré : je peux utiliser les informations saisies dans ASCEND, mais je ne suis pas une IA connectée au cloud et je peux parfois ne pas comprendre une demande.",
+            "Tes actions peuvent rapporter de l'XP pour faire évoluer ton niveau et des pièces virtuelles pour la boutique. Ces pièces n'ont aucune valeur réelle. Tes données restent sur ton appareil ; pense à utiliser les sauvegardes disponibles.",
+            "Tu peux retrouver mes réglages dans ASCEND. Je suis là pour t'aider à avancer progressivement, sans remplacer ton jugement. Voilà ! Créons maintenant ton espace et commençons ton aventure."
         )
     }
     val revealed = remember { androidx.compose.runtime.mutableStateListOf<String>() }
@@ -234,7 +228,7 @@ fun NalaWelcomeScreen(onBegin: () -> Unit) {
                     Text(if (finished) "PRÉSENTATION TERMINÉE" else "NALA EST EN TRAIN D'ÉCRIRE", color = IntroMuted, fontSize = 9.sp, letterSpacing = 1.sp)
                 }
             }
-            Text("ASCEND", color = IntroBlue, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+            TextButton(onClick = onBegin) { Text("PASSER", color = IntroBlue, fontWeight = FontWeight.Bold) }
         }
         LinearProgressIndicator(
             progress = { if (messages.isEmpty()) 1f else (revealed.size + if (writing.isNotEmpty()) 0.5f else 0f) / messages.size.toFloat() },
@@ -276,7 +270,7 @@ fun NalaWelcomeScreen(onBegin: () -> Unit) {
         }
         Button(
             onClick = onBegin,
-            enabled = finished,
+            enabled = true,
             modifier = Modifier.fillMaxWidth().height(54.dp),
             colors = ButtonDefaults.buttonColors(containerColor = IntroBlue, disabledContainerColor = IntroLine),
             shape = RoundedCornerShape(17.dp)
@@ -284,7 +278,7 @@ fun NalaWelcomeScreen(onBegin: () -> Unit) {
             Text("COMMENCER L'AVENTURE", fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
         }
         Text(
-            if (finished) "La configuration initiale commence maintenant." else "Prends le temps de lire : Nala termine son explication…",
+            if (finished) "La configuration initiale commence maintenant." else "Nala écrit sa présentation. Tu peux passer cette étape à tout moment.",
             color = IntroMuted,
             fontSize = 10.sp,
             modifier = Modifier.fillMaxWidth()
