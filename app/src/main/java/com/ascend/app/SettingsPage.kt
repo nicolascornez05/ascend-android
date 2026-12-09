@@ -8,6 +8,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.RestartAlt
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.ui.platform.LocalContext
+import android.app.Activity
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -23,6 +28,9 @@ fun SettingsPage(modifier: Modifier, repo: LocalRepository, onAccentChanged:(Col
     var backup by remember { mutableStateOf("") }
     var importText by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
+    var themeMenu by remember { mutableStateOf(false) }
+    var confirmFactoryReset by remember { mutableStateOf(false) }
+    val context = LocalContext.current
     val themes=listOf("AMOLED bleu" to Color(0xFF3987FF),"Océan" to Color(0xFF20B8C5),"Violet" to Color(0xFF9A75FF),"Ambre" to Color(0xFFFFB547))
     Column(modifier.fillMaxSize().background(Color(0xFF05070C)).verticalScroll(rememberScrollState()).padding(18.dp)) {
         Text("PERSONNALISATION",color=Color(0xFF3987FF),fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.4.sp)
@@ -32,13 +40,27 @@ fun SettingsPage(modifier: Modifier, repo: LocalRepository, onAccentChanged:(Col
         Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF111722)),shape=RoundedCornerShape(18.dp)) {
             Column(Modifier.fillMaxWidth().padding(15.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
                 Row { Icon(Icons.Filled.Palette,null,tint=Color(0xFF3987FF)); Spacer(Modifier.width(8.dp)); Text("Thème et couleur",color=Color.White,fontWeight=FontWeight.Bold) }
-                themes.forEach { (name,color) ->
-                    Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
-                        RadioButton(selected=theme==name,onClick={theme=name;repo.saveThemeName(name);onAccentChanged(color)})
-                        Text(name,color=Color.White,modifier=Modifier.weight(1f))
-                        Box(Modifier.size(18.dp).background(color,RoundedCornerShape(50)))
+                Box {
+                    OutlinedButton(onClick={themeMenu=true},modifier=Modifier.fillMaxWidth()) {
+                        Box(Modifier.size(18.dp).background(themes.firstOrNull{it.first==theme}?.second ?: Color(0xFF3987FF),RoundedCornerShape(50)))
+                        Spacer(Modifier.width(10.dp))
+                        Text("Thème : $theme",modifier=Modifier.weight(1f))
+                        Icon(Icons.Filled.ExpandMore,null)
+                    }
+                    DropdownMenu(expanded=themeMenu,onDismissRequest={themeMenu=false}) {
+                        themes.forEach { (name,color) ->
+                            DropdownMenuItem(
+                                text={Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                                    Box(Modifier.size(18.dp).background(color,RoundedCornerShape(50)))
+                                    Text(name)
+                                }},
+                                trailingIcon={if(theme==name) Icon(Icons.Filled.Check,null,tint=Color(0xFF3987FF))},
+                                onClick={theme=name;repo.saveThemeName(name);onAccentChanged(color);themeMenu=false}
+                            )
+                        }
                     }
                 }
+                Text("Choisis la couleur principale d'ASCEND. Le fond AMOLED reste noir dans tous les thèmes.",color=Color(0xFF929EAF),fontSize=10.sp)
             }
         }
         Spacer(Modifier.height(12.dp))
@@ -70,5 +92,27 @@ fun SettingsPage(modifier: Modifier, repo: LocalRepository, onAccentChanged:(Col
                 if(message.isNotBlank()) Text(message,color=Color(0xFF3987FF),fontSize=11.sp)
             }
         }
+        Spacer(Modifier.height(12.dp))
+        Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF211317)),shape=RoundedCornerShape(18.dp),border=androidx.compose.foundation.BorderStroke(1.dp,Color(0xFF63303A))) {
+            Column(Modifier.fillMaxWidth().padding(15.dp),verticalArrangement=Arrangement.spacedBy(9.dp)) {
+                Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
+                    Icon(Icons.Filled.RestartAlt,null,tint=Color(0xFFFF777F))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Réinitialisation d'usine",color=Color.White,fontWeight=FontWeight.Bold)
+                }
+                Text("Efface toutes les données locales : profil, habitudes, tâches, objectifs, séances, progression, pièces, paramètres et configuration initiale. ASCEND redémarrera comme lors de la première installation.",color=Color(0xFFC6AEB2),fontSize=11.sp)
+                OutlinedButton(onClick={confirmFactoryReset=true},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.outlinedButtonColors(contentColor=Color(0xFFFF777F))) {
+                    Text("Réinitialiser complètement ASCEND")
+                }
+            }
+        }
+        if(confirmFactoryReset) AlertDialog(
+            onDismissRequest={confirmFactoryReset=false},
+            containerColor=Color(0xFF151018),
+            title={Text("Réinitialisation d'usine ?",color=Color.White,fontWeight=FontWeight.Bold)},
+            text={Text("Cette action est irréversible. Toutes les données stockées sur cet appareil seront supprimées. Une sauvegarde préalable est recommandée.",color=Color(0xFFD0C5CC))},
+            confirmButton={TextButton(onClick={repo.resetAll();confirmFactoryReset=false;(context as? Activity)?.recreate()}) { Text("Tout effacer",color=Color(0xFFFF777F)) }},
+            dismissButton={TextButton(onClick={confirmFactoryReset=false}) { Text("Annuler",color=Color(0xFFB8C5D8)) }}
+        )
     }
 }
