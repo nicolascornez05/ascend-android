@@ -39,60 +39,37 @@ private data class NalaReply(val question: String, val answer: (Progression, Int
 
 @Composable
 fun NalaMascot(modifier: Modifier = Modifier, mood: Int = 0) {
-    val transition = rememberInfiniteTransition(label = "nala_idle")
-    val bob by transition.animateFloat(
-        initialValue = 0f, targetValue = 5f,
-        animationSpec = infiniteRepeatable(tween(1900, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "nala_bob"
-    )
-    Canvas(modifier = modifier.offset(y = bob.dp)) {
-        val w = size.width
-        val h = size.height
-        val fur = Color(0xFF77736F)
-        val dark = Color(0xFF37383D)
-        val white = Color(0xFFF0EDE7)
-        val pink = Color(0xFFE95C9B)
-        // Ears and head: soft shaded 2.5D silhouette.
-        val leftEar = Path().apply { moveTo(w*.22f,h*.40f); lineTo(w*.25f,h*.05f); lineTo(w*.46f,h*.24f); close() }
-        val rightEar = Path().apply { moveTo(w*.56f,h*.24f); lineTo(w*.79f,h*.04f); lineTo(w*.82f,h*.43f); close() }
-        drawPath(leftEar, Brush.linearGradient(listOf(Color(0xFF99918A), dark), Offset(0f,0f), Offset(w*.4f,h*.4f)))
-        drawPath(rightEar, Brush.linearGradient(listOf(Color(0xFF9B9289), dark), Offset(w*.5f,0f), Offset(w,h*.4f)))
-        drawOval(Brush.linearGradient(listOf(Color(0xFFA9A19A), fur, dark), Offset(0f,0f), Offset(w,h)), topLeft=Offset(w*.16f,h*.20f), size=Size(w*.68f,h*.66f))
-        // White face blaze and cheeks.
-        drawOval(Brush.linearGradient(listOf(Color.White, white), Offset(w*.3f,h*.25f), Offset(w*.7f,h*.85f)), topLeft=Offset(w*.27f,h*.43f), size=Size(w*.46f,h*.37f))
-        drawOval(white, topLeft=Offset(w*.23f,h*.57f), size=Size(w*.28f,h*.22f))
-        drawOval(white, topLeft=Offset(w*.51f,h*.57f), size=Size(w*.28f,h*.22f))
-        // Tabby markings.
-        for (i in 0..2) {
-            val x = w*(.35f + i*.12f)
-            drawLine(dark.copy(alpha=.78f), Offset(x,h*.27f), Offset(x + (i-1)*w*.035f,h*.43f), w*.035f)
-        }
-        drawLine(dark, Offset(w*.22f,h*.48f), Offset(w*.34f,h*.56f), w*.035f)
-        drawLine(dark, Offset(w*.78f,h*.48f), Offset(w*.66f,h*.56f), w*.035f)
-        // Eyes and nose.
-        val eyeY = h*.54f
-        drawOval(Color(0xFF20252D), Offset(w*.35f,eyeY), Size(w*.085f,h*.075f))
-        drawOval(Color(0xFF20252D), Offset(w*.565f,eyeY), Size(w*.085f,h*.075f))
-        drawCircle(Color.White, w*.014f, Offset(w*.38f,h*.56f))
-        drawCircle(Color.White, w*.014f, Offset(w*.595f,h*.56f))
-        val nose = Path().apply { moveTo(w*.47f,h*.65f); lineTo(w*.53f,h*.65f); lineTo(w*.50f,h*.69f); close() }
-        drawPath(nose,pink)
-        drawLine(dark,Offset(w*.50f,h*.69f),Offset(w*.50f,h*.73f),w*.012f)
-        drawLine(dark,Offset(w*.50f,h*.73f),Offset(w*.46f,h*.75f),w*.012f)
-        drawLine(dark,Offset(w*.50f,h*.73f),Offset(w*.54f,h*.75f),w*.012f)
-        // Whiskers.
-        for (i in 0..1) {
-            val y=h*(.68f+i*.055f)
-            drawLine(dark.copy(alpha=.55f),Offset(w*.27f,y),Offset(w*.43f,y-.025f*h),w*.008f)
-            drawLine(dark.copy(alpha=.55f),Offset(w*.57f,y-.025f*h),Offset(w*.73f,y),w*.008f)
-        }
-        // Pink collar.
-        drawLine(pink,Offset(w*.29f,h*.82f),Offset(w*.71f,h*.82f),w*.055f)
-        drawCircle(Color(0xFFFFA4C8),w*.045f,Offset(w*.50f,h*.86f))
-        if (mood > 0) drawCircle(Color(0xFFFFD166),w*.035f,Offset(w*.83f,h*.22f))
+    val context=androidx.compose.ui.platform.LocalContext.current
+    val repo=remember { LocalRepository(context) }
+    val cosmetic=repo.equippedItems()["Nala"] ?: "nala_classic"
+    val animate=repo.nalaPreferences().animateCharacter && repo.appPreferences().animationsEnabled
+    val transition=rememberInfiniteTransition(label="nala_full_body")
+    val bob by transition.animateFloat(initialValue=0f,targetValue=if(animate) 3.5f else 0f,animationSpec=infiniteRepeatable(tween(1900,easing=FastOutSlowInEasing),RepeatMode.Reverse),label="nala_bob")
+    val fur=when(cosmetic){"nala_gold"->Color(0xFFD8B15D);"nala_cyber"->Color(0xFF778DAF);"nala_sport"->Color(0xFF8A929D);"nala_winter"->Color(0xFFB8C6D8);"nala_royal"->Color(0xFF9B8BB8);else->Color(0xFF85817C)}
+    val accent=when(cosmetic){"nala_gold"->Color(0xFFFFD166);"nala_cyber"->Color(0xFF45C8FF);"nala_sport"->Color(0xFF57D6A0);"nala_winter"->Color(0xFF9EDBFF);"nala_royal"->Color(0xFFD6A6FF);else->Color(0xFFE95C9B)}
+    Canvas(modifier=modifier.offset(y=bob.dp)) {
+        val w=size.width;val h=size.height;val dark=Color(0xFF37383D);val cream=Color(0xFFF0EDE7)
+        val tail=Path().apply{moveTo(w*.68f,h*.69f);cubicTo(w*.98f,h*.67f,w*.96f,h*.42f,w*.82f,h*.48f)}
+        drawPath(tail,fur,style=androidx.compose.ui.graphics.drawscope.Stroke(width=w*.085f,cap=androidx.compose.ui.graphics.StrokeCap.Round))
+        val leftEar=Path().apply{moveTo(w*.25f,h*.28f);lineTo(w*.28f,h*.04f);lineTo(w*.46f,h*.20f);close()}
+        val rightEar=Path().apply{moveTo(w*.54f,h*.20f);lineTo(w*.75f,h*.04f);lineTo(w*.78f,h*.29f);close()}
+        drawPath(leftEar,fur);drawPath(rightEar,fur);drawOval(fur,Offset(w*.18f,h*.14f),Size(w*.64f,h*.48f))
+        drawOval(cream,Offset(w*.29f,h*.35f),Size(w*.42f,h*.22f));drawOval(cream,Offset(w*.25f,h*.43f),Size(w*.25f,h*.13f));drawOval(cream,Offset(w*.50f,h*.43f),Size(w*.25f,h*.13f))
+        for(i in 0..2)drawLine(dark,Offset(w*(.36f+i*.12f),h*.20f),Offset(w*(.38f+i*.10f),h*.32f),w*.025f)
+        drawOval(dark,Offset(w*.35f,h*.34f),Size(w*.075f,h*.065f));drawOval(dark,Offset(w*.575f,h*.34f),Size(w*.075f,h*.065f))
+        drawCircle(Color.White,w*.012f,Offset(w*.38f,h*.36f));drawCircle(Color.White,w*.012f,Offset(w*.605f,h*.36f))
+        val nose=Path().apply{moveTo(w*.47f,h*.46f);lineTo(w*.53f,h*.46f);lineTo(w*.50f,h*.50f);close()};drawPath(nose,accent)
+        drawLine(dark,Offset(w*.50f,h*.50f),Offset(w*.50f,h*.54f),w*.009f);drawLine(dark,Offset(w*.50f,h*.54f),Offset(w*.46f,h*.56f),w*.009f);drawLine(dark,Offset(w*.50f,h*.54f),Offset(w*.54f,h*.56f),w*.009f)
+        drawOval(fur,Offset(w*.29f,h*.54f),Size(w*.42f,h*.36f));drawOval(cream,Offset(w*.39f,h*.61f),Size(w*.22f,h*.23f))
+        drawRoundRect(fur,Offset(w*.25f,h*.66f),Size(w*.16f,h*.24f),androidx.compose.ui.geometry.CornerRadius(w*.08f));drawRoundRect(fur,Offset(w*.59f,h*.66f),Size(w*.16f,h*.24f),androidx.compose.ui.geometry.CornerRadius(w*.08f))
+        drawRoundRect(cream,Offset(w*.25f,h*.82f),Size(w*.17f,h*.10f),androidx.compose.ui.geometry.CornerRadius(w*.05f));drawRoundRect(cream,Offset(w*.58f,h*.82f),Size(w*.17f,h*.10f),androidx.compose.ui.geometry.CornerRadius(w*.05f))
+        drawLine(accent,Offset(w*.34f,h*.59f),Offset(w*.66f,h*.59f),w*.045f);drawCircle(accent,w*.035f,Offset(w*.50f,h*.62f))
+        if(cosmetic=="nala_cyber"){drawLine(accent,Offset(w*.34f,h*.68f),Offset(w*.66f,h*.68f),w*.025f);drawCircle(accent,w*.025f,Offset(w*.50f,h*.77f))}
+        if(cosmetic=="nala_winter")drawRoundRect(accent,Offset(w*.32f,h*.57f),Size(w*.36f,h*.075f),androidx.compose.ui.geometry.CornerRadius(w*.03f))
+        if(cosmetic=="nala_royal"){val crown=Path().apply{moveTo(w*.39f,h*.13f);lineTo(w*.40f,h*.04f);lineTo(w*.48f,h*.11f);lineTo(w*.50f,h*.025f);lineTo(w*.54f,h*.11f);lineTo(w*.62f,h*.04f);lineTo(w*.61f,h*.15f);close()};drawPath(crown,accent)}
+        if(mood>0)drawCircle(Color(0xFFFFD166),w*.025f,Offset(w*.83f,h*.19f))
     }
 }
-
 
 private data class NalaChatMessage(val fromUser:Boolean,val text:String,val typing:Boolean=false)
 

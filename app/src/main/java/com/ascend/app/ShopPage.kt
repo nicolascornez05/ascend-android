@@ -36,7 +36,13 @@ private val shopCatalog = listOf(
     StoreItem("icon_leaf","Icônes","Feuille","Style d'icône présenté sur ton profil.",70,"❖"),
     StoreItem("theme_ocean","Thèmes","Océan","Thème de profil affiché sur ta fiche personnelle.",150,"◈"),
     StoreItem("theme_violet","Thèmes","Violet","Thème de profil affiché sur ta fiche personnelle.",150,"◇"),
-    StoreItem("theme_sunset","Thèmes","Crépuscule","Thème de profil affiché sur ta fiche personnelle.",150,"☼")
+    StoreItem("theme_sunset","Thèmes","Crépuscule","Thème de profil affiché sur ta fiche personnelle.",150,"☼"),
+    StoreItem("nala_classic","Nala","Nala classique","Apparence complète de Nala, style d’origine.",0,"🐈"),
+    StoreItem("nala_cyber","Nala","Nala Cyber","Combinaison futuriste et détails lumineux bleus.",180,"✧"),
+    StoreItem("nala_sport","Nala","Nala Sport","Tenue sportive pour ta compagne.",140,"⚡"),
+    StoreItem("nala_gold","Nala","Nala Dorée","Finitions dorées et collier premium.",240,"◇"),
+    StoreItem("nala_winter","Nala","Nala Hiver","Écharpe et accessoires d’hiver.",160,"❄"),
+    StoreItem("nala_royal","Nala","Nala Royale","Cape et couronne de collection.",320,"♛")
 )
 
 @Composable
@@ -48,7 +54,7 @@ fun ShopPage(modifier: Modifier, repo: LocalRepository, progression: Progression
         item {
             Text("ASCEND  /  COLLECTION", color=ShopBlue, fontSize=9.sp, fontWeight=FontWeight.Bold, letterSpacing=1.5.sp)
             Text("Personnalise ton univers", color=Color.White, fontSize=27.sp, fontWeight=FontWeight.Bold)
-            Text("Personnalise ton profil avec tes pièces virtuelles.", color=ShopMuted, fontSize=12.sp)
+            Text("Personnalise ton profil et l’apparence complète de Nala avec tes pièces virtuelles.", color=ShopMuted, fontSize=12.sp)
         }
         item {
             Card(colors=CardDefaults.cardColors(containerColor=ShopPanel), shape=RoundedCornerShape(24.dp)) {

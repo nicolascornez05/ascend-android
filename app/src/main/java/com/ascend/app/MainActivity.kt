@@ -234,7 +234,7 @@ private fun AscendAppContent(repo: LocalRepository) {
                         12 -> NalaPage(Modifier.padding(pad), progression, habits, tasks, goals, sessions, routines, plannerEntries, challengeItems, repo) { progression = repo.progression() }
                         else -> ShopPage(Modifier.padding(pad), repo, progression, { progression = repo.progression() })
                     }
-                    if(tab != 12) NalaFloatingCompanion(
+                    if(tab != 12 && repo.appPreferences().floatingNalaEnabled) NalaFloatingCompanion(
                         currentTab=tab,
                         onOpenChat={ tab=12 }
                     )

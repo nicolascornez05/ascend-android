@@ -26,6 +26,8 @@ private fun themeSwatch(name:String)=when(name){"Minuit"->Color(0xFF8B9CFF);"Cla
 fun SettingsPage(modifier: Modifier, repo: LocalRepository, onAccentChanged:(Color)->Unit, onWidgetsChanged:(Set<String>)->Unit) {
     var theme by remember { mutableStateOf(repo.themeName()) }
     var widgets by remember { mutableStateOf(repo.homeWidgets()) }
+    var nala by remember { mutableStateOf(repo.nalaPreferences()) }
+    var appPrefs by remember { mutableStateOf(repo.appPreferences()) }
     var backup by remember { mutableStateOf("") }
     var importText by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
@@ -62,6 +64,49 @@ fun SettingsPage(modifier: Modifier, repo: LocalRepository, onAccentChanged:(Col
                     }
                 }
                 Text("Chaque thème transforme le fond, les cartes, les surfaces, les textes et les bordures de toute l'application.",color=Color(0xFF929EAF),fontSize=10.sp)
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Card(colors=CardDefaults.cardColors(containerColor=AscendTheme.surface),shape=RoundedCornerShape(20.dp)) {
+            Column(Modifier.fillMaxWidth().padding(15.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+                Text("NALA  /  PERSONNALITÉ",color=AscendTheme.accent,fontWeight=FontWeight.Bold,fontSize=12.sp,letterSpacing=1.sp)
+                Text("Configure son comportement. Tous les réglages restent sur cet appareil.",color=AscendTheme.muted,fontSize=11.sp)
+                Text("Personnalité",color=AscendTheme.text,fontWeight=FontWeight.SemiBold,fontSize=12.sp)
+                listOf("Compagne bienveillante","Dynamique","Sérieuse","Complice").forEach { v -> FilterChip(selected=nala.personality==v,onClick={nala=nala.copy(personality=v);repo.saveNalaPreferences(nala)},label={Text(v,fontSize=10.sp)}) }
+                Text("Ton des réponses",color=AscendTheme.text,fontWeight=FontWeight.SemiBold,fontSize=12.sp)
+                listOf("Naturel et chaleureux","Motivant","Formel","Humour").forEach { v -> FilterChip(selected=nala.tone==v,onClick={nala=nala.copy(tone=v);repo.saveNalaPreferences(nala)},label={Text(v,fontSize=10.sp)}) }
+                OutlinedTextField(nala.greeting,{nala=nala.copy(greeting=it.take(240));repo.saveNalaPreferences(nala)},modifier=Modifier.fillMaxWidth(),label={Text("Message d'accueil")},minLines=2,maxLines=3)
+                Text("Vitesse d'écriture : ${nala.responseSpeed}",color=AscendTheme.text,fontSize=12.sp)
+                Slider(value=nala.responseSpeed.toFloat(),onValueChange={nala=nala.copy(responseSpeed=it.toInt());repo.saveNalaPreferences(nala)},valueRange=1f..80f)
+                OutlinedTextField(nala.customFallback,{nala=nala.copy(customFallback=it.take(300));repo.saveNalaPreferences(nala)},modifier=Modifier.fillMaxWidth(),label={Text("Réponse si elle ne comprend pas")},minLines=2,maxLines=3)
+                @Composable fun NalaSwitch(label:String,value:Boolean,change:(Boolean)->Unit) {
+                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
+                        Text(label,color=AscendTheme.text,fontSize=12.sp,modifier=Modifier.weight(1f)); Switch(checked=value,onCheckedChange=change)
+                    }
+                }
+                NalaSwitch("Animation du personnage",nala.animateCharacter){nala=nala.copy(animateCharacter=it);repo.saveNalaPreferences(nala)}
+                NalaSwitch("Indicateur d'écriture",nala.showTyping){nala=nala.copy(showTyping=it);repo.saveNalaPreferences(nala)}
+                NalaSwitch("Petites discussions",nala.smallTalk){nala=nala.copy(smallTalk=it);repo.saveNalaPreferences(nala)}
+                NalaSwitch("Actions dans ASCEND",nala.allowActions){nala=nala.copy(allowActions=it);repo.saveNalaPreferences(nala)}
+                NalaSwitch("Contexte de progression",nala.useProgressContext){nala=nala.copy(useProgressContext=it);repo.saveNalaPreferences(nala)}
+                NalaSwitch("Conseils quotidiens",nala.dailySuggestions){nala=nala.copy(dailySuggestions=it);repo.saveNalaPreferences(nala)}
+                NalaSwitch("Réponses courtes",nala.compactReplies){nala=nala.copy(compactReplies=it);repo.saveNalaPreferences(nala)}
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Card(colors=CardDefaults.cardColors(containerColor=AscendTheme.surface),shape=RoundedCornerShape(20.dp)) {
+            Column(Modifier.fillMaxWidth().padding(15.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                Text("APPLICATION  /  CONFORT",color=AscendTheme.accent,fontWeight=FontWeight.Bold,fontSize=12.sp,letterSpacing=1.sp)
+                @Composable fun AppSwitch(label:String,value:Boolean,change:(Boolean)->Unit) {
+                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
+                        Text(label,color=AscendTheme.text,fontSize=12.sp,modifier=Modifier.weight(1f)); Switch(checked=value,onCheckedChange=change)
+                    }
+                }
+                AppSwitch("Nala flottante sur les pages",appPrefs.floatingNalaEnabled){appPrefs=appPrefs.copy(floatingNalaEnabled=it);repo.saveAppPreferences(appPrefs)}
+                AppSwitch("Animations de l'application",appPrefs.animationsEnabled){appPrefs=appPrefs.copy(animationsEnabled=it);repo.saveAppPreferences(appPrefs)}
+                AppSwitch("Cartes compactes",appPrefs.compactCards){appPrefs=appPrefs.copy(compactCards=it);repo.saveAppPreferences(appPrefs)}
+                AppSwitch("Retour haptique",appPrefs.hapticFeedback){appPrefs=appPrefs.copy(hapticFeedback=it);repo.saveAppPreferences(appPrefs)}
+                AppSwitch("Conseils de progression",appPrefs.progressHints){appPrefs=appPrefs.copy(progressHints=it);repo.saveAppPreferences(appPrefs)}
             }
         }
         Spacer(Modifier.height(12.dp))
