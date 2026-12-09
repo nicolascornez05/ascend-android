@@ -197,6 +197,9 @@ class LocalRepository(context: Context) {
         } catch (_:Exception) { false }
     }
 
+    fun shouldShowNalaIntroduction(): Boolean = !prefs.getBoolean("nala_intro_complete", false)
+    fun completeNalaIntroduction() { prefs.edit().putBoolean("nala_intro_complete", true).apply() }
+
     fun shouldShowFirstLaunch(): Boolean = !prefs.getBoolean("first_launch_complete",false) &&
         prefs.all.keys.none { it != "first_launch_complete" }
 
