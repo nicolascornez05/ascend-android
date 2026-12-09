@@ -22,11 +22,11 @@ import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 
 private val StatsNight = Color(0xFF05070B)
-private val StatsPanel = Color(0xFF0D1420)
-private val StatsBlue = Color(0xFF246BFF)
+private val StatsPanel = Color(0xFF101A29)
+private val StatsBlue = Color(0xFF367BFF)
 private val StatsMuted = Color(0xFF8795A8)
 private val StatsWhite = Color(0xFFF4F7FF)
-private val StatsLine = Color(0xFF1C2A3D)
+private val StatsLine = Color(0xFF24364D)
 
 @Composable
 fun StatsPage(
@@ -71,12 +71,12 @@ fun StatsPage(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            Text("TON ÉVOLUTION", color=StatsBlue, fontSize=10.sp, fontWeight=FontWeight.Bold, letterSpacing=1.5.sp)
-            Text("Statistiques", color=StatsWhite, fontSize=27.sp, fontWeight=FontWeight.Bold)
+            Text("ASCEND  /  ANALYSE PERSONNELLE", color=StatsBlue, fontSize=9.sp, fontWeight=FontWeight.Bold, letterSpacing=1.5.sp)
+            Text("Ton évolution", color=StatsWhite, fontSize=29.sp, fontWeight=FontWeight.Bold)
             Text("Un aperçu concret de tes efforts et de ta régularité.", color=StatsMuted, fontSize=12.sp)
         }
         item {
-            Card(colors=CardDefaults.cardColors(containerColor=StatsPanel), shape=RoundedCornerShape(20.dp)) {
+            Card(colors=CardDefaults.cardColors(containerColor=StatsPanel), shape=RoundedCornerShape(24.dp)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement=Arrangement.spacedBy(12.dp)) {
                     Row(verticalAlignment=Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
@@ -107,7 +107,7 @@ fun StatsPage(
             }
         }
         item {
-            Card(colors=CardDefaults.cardColors(containerColor=StatsPanel), shape=RoundedCornerShape(20.dp)) {
+            Card(colors=CardDefaults.cardColors(containerColor=StatsPanel), shape=RoundedCornerShape(24.dp)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement=Arrangement.spacedBy(12.dp)) {
                     Column(verticalArrangement=Arrangement.spacedBy(3.dp)) {
                         Text("ACTIVITÉ SPORTIVE", color=StatsWhite, fontSize=16.sp, fontWeight=FontWeight.Bold)
@@ -137,7 +137,7 @@ fun StatsPage(
             }
         }
         item {
-            Card(colors=CardDefaults.cardColors(containerColor=StatsPanel), shape=RoundedCornerShape(20.dp)) {
+            Card(colors=CardDefaults.cardColors(containerColor=StatsPanel), shape=RoundedCornerShape(24.dp)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement=Arrangement.spacedBy(10.dp)) {
                     Text("AUJOURD'HUI", color=StatsWhite, fontSize=16.sp, fontWeight=FontWeight.Bold)
                     Text("$actionsToday / ${dailyTarget.coerceAtLeast(1)} actions vers ton objectif quotidien", color=StatsMuted, fontSize=11.sp)
@@ -165,7 +165,7 @@ fun StatsPage(
             }
         } else {
             items(sessions.sortedByDescending { it.date + it.id }.take(5), key={it.id}) { session ->
-                Card(colors=CardDefaults.cardColors(containerColor=StatsPanel), shape=RoundedCornerShape(16.dp)) {
+                Card(colors=CardDefaults.cardColors(containerColor=StatsPanel), shape=RoundedCornerShape(18.dp)) {
                     Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment=Alignment.CenterVertically) {
                         Box(Modifier.size(38.dp).background(Color(0xFF17345A),RoundedCornerShape(12.dp)), contentAlignment=Alignment.Center) {
                             Icon(Icons.Filled.FitnessCenter, null, tint=StatsBlue)
@@ -209,7 +209,7 @@ fun StatsPage(
 
 @Composable
 private fun MetricCard(value: String, label: String, modifier: Modifier = Modifier) {
-    Card(modifier=modifier, colors=CardDefaults.cardColors(containerColor=StatsPanel), shape=RoundedCornerShape(15.dp)) {
+    Card(modifier=modifier, colors=CardDefaults.cardColors(containerColor=StatsPanel), shape=RoundedCornerShape(18.dp)) {
         Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement=Arrangement.spacedBy(4.dp)) {
             Text(value, color=StatsWhite, fontSize=19.sp, fontWeight=FontWeight.Bold)
             Text(label, color=StatsMuted, fontSize=10.sp)
@@ -219,7 +219,7 @@ private fun MetricCard(value: String, label: String, modifier: Modifier = Modifi
 
 @Composable
 private fun EmptyStats(title: String, description: String) {
-    Card(colors=CardDefaults.cardColors(containerColor=StatsPanel), shape=RoundedCornerShape(16.dp)) {
+    Card(colors=CardDefaults.cardColors(containerColor=StatsPanel), shape=RoundedCornerShape(18.dp)) {
         Column(Modifier.fillMaxWidth().padding(18.dp), horizontalAlignment=Alignment.CenterHorizontally, verticalArrangement=Arrangement.spacedBy(6.dp)) {
             Icon(Icons.Filled.QueryStats, null, tint=StatsBlue, modifier=Modifier.size(25.dp))
             Text(title, color=StatsWhite, fontWeight=FontWeight.SemiBold)
