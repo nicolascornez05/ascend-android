@@ -18,8 +18,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Pets
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.text.KeyboardActions
@@ -158,11 +156,6 @@ fun NalaPage(
  var typingIndex by remember{mutableIntStateOf(-1)}
  var lastUserMessage by remember{mutableStateOf("")}
  var nalaPrefs by remember { mutableStateOf(repo.nalaPreferences()) }
- var showDebug by remember { mutableStateOf(false) }
- var showDarkNala by remember { mutableStateOf(false) }
- var showDarkPin by remember { mutableStateOf(false) }
- var darkXp by remember { mutableStateOf("10") }
- var darkCoins by remember { mutableStateOf("5") }
  var queuedReply by remember { mutableStateOf<String?>(null) }
  var pendingActions by remember{mutableStateOf<List<NalaActionDraft>>(emptyList())}
  var deleteTarget by remember{mutableStateOf<String?>(null)}
@@ -298,8 +291,6 @@ fun NalaPage(
    Surface(color=AscendTheme.selected,shape=RoundedCornerShape(20.dp)) {
     Text("Niv. "+(progression.xp/100+1),Modifier.padding(horizontal=11.dp,vertical=7.dp),color=AscendTheme.accent,fontSize=10.sp,fontWeight=FontWeight.Bold)
    }
-   IconButton(onClick={showDarkPin=true}) { Icon(Icons.Filled.Lock,"Dark Nala",tint=Color(0xFF9B7BFF)) }
-   if(BuildConfig.EXPERIMENTAL_BUILD) IconButton(onClick={showDebug=true}) { Icon(Icons.Filled.Settings,"Mode DEBUG Nala",tint=AscendTheme.muted) }
   }
   HorizontalDivider(color=AscendTheme.outline)
   LazyColumn(Modifier.weight(1f).fillMaxWidth(),state=listState,contentPadding=PaddingValues(horizontal=15.dp,vertical=14.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
@@ -359,40 +350,7 @@ fun NalaPage(
    }
   }
  }
- if(showDebug) NalaDebugDialog(initial=nalaPrefs,onDismiss={showDebug=false},onSave={value->nalaPrefs=value;repo.saveNalaPreferences(value);showDebug=false})
-  if(showDarkPin) AscendPinDialog(title="Accès Dark Nala",onDismiss={showDarkPin=false},onVerified={showDarkPin=false;showDarkNala=true})
-  if(showDarkNala) AlertDialog(onDismissRequest={showDarkNala=false},containerColor=AscendTheme.surface,title={Text("DARK NALA",color=Color(0xFFB69AFF),fontWeight=FontWeight.Bold)},text={
-   Column(verticalArrangement=Arrangement.spacedBy(9.dp)) {
-    Text("Attribution manuelle de récompenses. Chaque attribution est volontaire et nécessite le PIN.",color=AscendTheme.muted,fontSize=12.sp)
-    OutlinedTextField(darkXp,{darkXp=it.filter(Char::isDigit).take(6)},label={Text("XP à attribuer")},singleLine=true)
-    OutlinedTextField(darkCoins,{darkCoins=it.filter(Char::isDigit).take(6)},label={Text("Pièces à attribuer")},singleLine=true)
-   }
-  },confirmButton={TextButton(onClick={
-   val xp=(darkXp.toIntOrNull()?:0).coerceIn(0,100000)
-   val coins=(darkCoins.toIntOrNull()?:0).coerceIn(0,100000)
-   repo.adjustProgression(xp,coins);onProgressionChanged();showDarkNala=false;reply("Dark Nala a attribué $xp XP et $coins pièces à ta progression.",true)
-  }){Text("Attribuer",color=Color(0xFFB69AFF))}},dismissButton={TextButton(onClick={showDarkNala=false}){Text("Annuler",color=AscendTheme.muted)}})
-  if(showDeleteConfirm) AlertDialog(
-  onDismissRequest={showDeleteConfirm=false},
-  containerColor=AscendTheme.surface,
-  title={Text("Confirmer la suppression ?",color=AscendTheme.text)},
-  text={Text("Demande : $deleteTarget. Nala ne supprimera que les éléments dont le nom correspond. Pour vider un module, précise « toutes les tâches », « toutes les habitudes », etc. Cette action ne peut pas être annulée.",color=AscendTheme.muted)},
-  confirmButton={TextButton(onClick={
-   val target=deleteTarget.orEmpty().lowercase()
-   val all=target.contains("tous") || target.contains("toutes") || target.contains("tout ")
-   when(deleteType) {
-    "habitudes"->{if(all) habits.clear() else habits.removeAll{it.title.lowercase().contains(target)};repo.saveHabits(habits.toList())}
-    "tâches"->{if(all) tasks.clear() else tasks.removeAll{it.title.lowercase().contains(target)};repo.saveTasks(tasks.toList())}
-    "objectifs et projets"->{if(all) goals.removeAll{it.category=="Projet"} else goals.removeAll{it.title.lowercase().contains(target) && it.category=="Projet"};repo.saveGoals(goals.toList());if(all) tasks.removeAll{it.category=="Projet"} else tasks.removeAll{it.category=="Projet" && it.notes.contains(target,ignoreCase=true)};repo.saveTasks(tasks.toList())}
-    "routines"->{if(all) routines.clear() else routines.removeAll{it.title.lowercase().contains(target)};repo.saveRoutines(routines.toList())}
-    "événements du planning"->{if(all) plannerEntries.clear() else plannerEntries.removeAll{it.title.lowercase().contains(target)};repo.savePlannerEntries(plannerEntries.toList())}
-    "défis"->{if(all) challenges.clear() else challenges.removeAll{it.title.lowercase().contains(target)};repo.saveChallenges(challenges.toList())}
-   }
-   showDeleteConfirm=false
-   reply("C'est fait. Les éléments sélectionnés ont été supprimés du stockage local d'ASCEND.")
-  }) { Text("Supprimer",color=AscendTheme.accent) }},
-  dismissButton={TextButton(onClick={showDeleteConfirm=false}){Text("Annuler",color=AscendTheme.muted)}}
- )
+
 }
 
 @Composable
@@ -402,42 +360,4 @@ private fun NalaTypingDots(modifier:Modifier=Modifier) {
  val b by t.animateFloat(0.25f,1f,androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(450,delayMillis=150),androidx.compose.animation.core.RepeatMode.Reverse),label="b")
  val c by t.animateFloat(0.25f,1f,androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(450,delayMillis=300),androidx.compose.animation.core.RepeatMode.Reverse),label="c")
  Row(modifier,horizontalArrangement=Arrangement.spacedBy(5.dp),verticalAlignment=Alignment.CenterVertically) { listOf(a,b,c).forEach { alpha->Box(Modifier.size(7.dp).background(AscendTheme.accent.copy(alpha=alpha),RoundedCornerShape(50))) } }
-}
-@Composable
-private fun NalaDebugDialog(initial:NalaPreferences,onDismiss:()->Unit,onSave:(NalaPreferences)->Unit) {
- var personality by remember(initial){mutableStateOf(initial.personality)}
- var tone by remember(initial){mutableStateOf(initial.tone)}
- var greeting by remember(initial){mutableStateOf(initial.greeting)}
- var fallback by remember(initial){mutableStateOf(initial.customFallback)}
- var speed by remember(initial){mutableFloatStateOf(initial.responseSpeed.toFloat())}
- var typing by remember(initial){mutableStateOf(initial.showTyping)}
- var smallTalk by remember(initial){mutableStateOf(initial.smallTalk)}
- var actions by remember(initial){mutableStateOf(initial.allowActions)}
- AlertDialog(onDismissRequest=onDismiss,containerColor=AscendTheme.surface,title={Text("DEBUG NALA",color=AscendTheme.text,fontWeight=FontWeight.Bold)},text={
-  Column(Modifier.fillMaxWidth().heightIn(max=520.dp).verticalScroll(androidx.compose.foundation.rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)) {
-   Text("PERSONNALITÉ",color=AscendTheme.accent,fontSize=10.sp,fontWeight=FontWeight.Bold)
-   OutlinedTextField(personality,{personality=it},label={Text("Personnalité")},singleLine=true,modifier=Modifier.fillMaxWidth())
-   OutlinedTextField(tone,{tone=it},label={Text("Ton de voix")},singleLine=true,modifier=Modifier.fillMaxWidth())
-   OutlinedTextField(greeting,{greeting=it},label={Text("Salutation")},modifier=Modifier.fillMaxWidth(),minLines=2)
-   OutlinedTextField(fallback,{fallback=it},label={Text("Réponse si inconnue")},modifier=Modifier.fillMaxWidth(),minLines=3)
-   Text("Vitesse : ${speed.toInt()} ms / caractère",color=AscendTheme.text,fontSize=12.sp)
-   Slider(value=speed,onValueChange={speed=it},valueRange=1f..80f)
-   Row(verticalAlignment=Alignment.CenterVertically) { Checkbox(typing,{typing=it});Text("Animation d'écriture",color=AscendTheme.text,fontSize=12.sp) }
-   Row(verticalAlignment=Alignment.CenterVertically) { Checkbox(smallTalk,{smallTalk=it});Text("Conversations quotidiennes",color=AscendTheme.text,fontSize=12.sp) }
-   Row(verticalAlignment=Alignment.CenterVertically) { Checkbox(actions,{actions=it});Text("Autoriser les actions ASCEND",color=AscendTheme.text,fontSize=12.sp) }
-  }
- },confirmButton={TextButton(onClick={onSave(NalaPreferences(personality,tone,greeting,speed.toInt(),typing,smallTalk,actions,fallback))}){Text("Enregistrer",color=AscendTheme.accent)}},dismissButton={TextButton(onClick=onDismiss){Text("Annuler",color=AscendTheme.muted)}})
-}
-
-@Composable
-fun AscendPinDialog(title:String,onDismiss:()->Unit,onVerified:()->Unit) {
- var pin by remember { mutableStateOf("") }
- var error by remember { mutableStateOf(false) }
- AlertDialog(onDismissRequest=onDismiss,containerColor=AscendTheme.surface,title={Text(title,color=AscendTheme.text)},text={
-  Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
-   Text("Saisis le code PIN pour continuer.",color=AscendTheme.muted,fontSize=12.sp)
-   OutlinedTextField(value=pin,onValueChange={pin=it.filter(Char::isDigit).take(4);error=false},singleLine=true,label={Text("Code PIN")},visualTransformation=androidx.compose.ui.text.input.PasswordVisualTransformation(),keyboardOptions=KeyboardOptions(keyboardType=androidx.compose.ui.text.input.KeyboardType.NumberPassword),modifier=Modifier.fillMaxWidth())
-   if(error) Text("Code PIN incorrect.",color=Color(0xFFFF737B),fontSize=11.sp)
-  }
- },confirmButton={TextButton(onClick={if(pin=="0788")onVerified() else error=true}){Text("Déverrouiller",color=AscendTheme.accent)}},dismissButton={TextButton(onClick=onDismiss){Text("Annuler",color=AscendTheme.muted)}})
 }
