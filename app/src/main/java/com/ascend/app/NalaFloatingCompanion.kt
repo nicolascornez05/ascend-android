@@ -35,21 +35,15 @@ fun NalaFloatingCompanion(currentTab:Int,onOpenChat:()->Unit) {
         13 -> "Garde une sauvegarde avant toute opération importante."
         else -> "Les pièces servent uniquement aux éléments cosmétiques."
     }
-    Box(Modifier.fillMaxSize().padding(end=14.dp,bottom=82.dp),contentAlignment=Alignment.BottomEnd) {
+    Box(Modifier.fillMaxSize().padding(end=14.dp,bottom=22.dp),contentAlignment=Alignment.BottomEnd) {
         Surface(
-            modifier=Modifier.clickable { showHelp=true },
+            modifier=Modifier.size(58.dp).clickable { showHelp=true },
             color=Color(0xFF142947),
             shape=RoundedCornerShape(22.dp),
             border=androidx.compose.foundation.BorderStroke(1.dp,Color(0xFF3569A8)),
             shadowElevation=8.dp
         ) {
-            Row(Modifier.padding(start=5.dp,end=13.dp,top=5.dp,bottom=5.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(7.dp)) {
-                NalaMascot(Modifier.size(42.dp),mood=1)
-                Column(verticalArrangement=Arrangement.spacedBy(1.dp)) {
-                    Text("Nala",color=Color.White,fontWeight=FontWeight.Bold,fontSize=11.sp)
-                    Text("Un petit conseil ?",color=Color(0xFFE0EAF8),fontSize=9.sp)
-                }
-            }
+            Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center) { NalaMascot(Modifier.size(48.dp),mood=1) }
         }
     }
     if(showHelp) AlertDialog(
