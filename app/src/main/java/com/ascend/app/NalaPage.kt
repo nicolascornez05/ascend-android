@@ -15,6 +15,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Pets
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.text.KeyboardActions
@@ -349,7 +351,7 @@ fun NalaPage(
    }
    showDeleteConfirm=false
    reply("C'est fait. Les éléments sélectionnés ont été supprimés du stockage local d'ASCEND.")
-  }) { Text("Supprimer",color=AscendTheme.danger) }},
+  }) { Text("Supprimer",color=AscendTheme.accent) }},
   dismissButton={TextButton(onClick={showDeleteConfirm=false}){Text("Annuler",color=AscendTheme.muted)}}
  )
 }
