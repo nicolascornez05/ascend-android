@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Pets
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.text.KeyboardActions
@@ -95,11 +96,11 @@ fun NalaMascot(modifier: Modifier = Modifier, mood: Int = 0) {
 
 private data class NalaChatMessage(val fromUser:Boolean,val text:String,val typing:Boolean=false)
 
-private fun nalaAnswer(question:String,p:Progression,habits:Int,tasks:Int,goals:Int,sessions:Int,routines:Int,previous:String):String {
+private fun nalaAnswer(question:String,p:Progression,habits:Int,tasks:Int,goals:Int,sessions:Int,routines:Int,previous:String,prefs:NalaPreferences):String {
  val q=question.lowercase().trim()
  val greeting=listOf("bonjour","salut","coucou","hello","hey","yo").any{q==it || q.startsWith("$it ")}
  return when {
-  greeting -> "Coucou ! Ça me fait plaisir de te retrouver. Comment tu vas aujourd'hui ?"
+  greeting -> prefs.greeting
   listOf("ça va","ca va","comment vas-tu","comment tu vas","tu vas bien").any{q.contains(it)} -> "Moi, je suis toujours prête à discuter avec toi ! Mais surtout, comment toi tu te sens aujourd'hui ? Bonne journée, journée compliquée, ou un peu des deux ?"
   listOf("tu fais quoi","que fais-tu","tu fais quoi de beau","quoi de neuf chez toi").any{q.contains(it)} -> "Je suis tranquillement avec toi, prête à écouter tes histoires ou à t'aider dans ASCEND. Et toi, qu'est-ce que tu fais en ce moment ?"
   listOf("qui es-tu","tu es qui","parle de toi","présente-toi").any{q.contains(it)} -> "Je suis Nala, ta petite compagne dans ASCEND. Je suis inspirée de ton chat : j'aime les petites victoires, les discussions et les pauses câlins imaginaires. Je fonctionne hors ligne avec des réponses intégrées."
@@ -121,7 +122,7 @@ private fun nalaAnswer(question:String,p:Progression,habits:Int,tasks:Int,goals:
   listOf("progrès","progres","statistique","stats","évolution","evolution").any{q.contains(it)} -> "Ton aperçu : ${p.xp} XP, niveau ${p.xp/100+1}, ${p.coins} pièces, $habits habitude(s) validée(s), $tasks tâche(s) en attente et $sessions séance(s)."
   listOf("motivation","motivé","difficile","abandon").any{q.contains(it)} -> "Tu as le droit de ralentir. La constance ne signifie pas tout réussir chaque jour. Fais une petite chose si tu en as l'énergie, sinon récupère."
   q.length < 3 -> "Je t'écoute. Tu peux m'en dire un peu plus ?"
-  else -> "Je t'ai lu. Je fonctionne hors ligne avec un ensemble de sujets et de réponses préparés, donc je ne comprends pas encore toutes les phrases comme une IA connectée. Mais je peux continuer à discuter avec toi : raconte-moi un peu plus. Qu'est-ce qui est le plus important dans ce que tu viens de me dire ?"
+  else -> prefs.customFallback
  }
 }
 
@@ -147,6 +148,8 @@ fun NalaPage(
  var draft by remember{mutableStateOf("")}
  var typingIndex by remember{mutableIntStateOf(-1)}
  var lastUserMessage by remember{mutableStateOf("")}
+ var nalaPrefs by remember { mutableStateOf(repo.nalaPreferences()) }
+ var showDebug by remember { mutableStateOf(false) }
  var pendingActions by remember{mutableStateOf<List<NalaActionDraft>>(emptyList())}
  var deleteTarget by remember{mutableStateOf<String?>(null)}
  var deleteType by remember{mutableStateOf("")}
@@ -164,7 +167,11 @@ fun NalaPage(
   val projectName=text.substringAfter("projet", "").trim().ifBlank { text.substringAfter("créer", "").trim().ifBlank { text.substringAfter("creer", "").trim() } }.take(50).ifBlank { "Mon nouveau projet" }
   val plan=when {
    q.contains("habitude") -> listOf(NalaActionDraft("Créer l'habitude : "+text.substringAfter("habitude").trim().ifBlank{"Nouvelle habitude"},"habit","Nouvelle habitude à suivre régulièrement"))
-   q.contains("tâche") || q.contains("tache") -> listOf(NalaActionDraft(text.substringAfter("tâche",text.substringAfter("tache")).trim().ifBlank{"Nouvelle tâche"},"task","Tâche ajoutée depuis la discussion avec Nala"))
+   q.contains("tâche") || q.contains("tache") -> {
+    val raw=when { text.contains(":") -> text.substringAfter(":"); q.contains("tâches") -> text.substringAfter("tâches",text.substringAfter("taches","")); else -> text.substringAfter("tâche",text.substringAfter("tache","")) }.trim().removePrefix("pour ").removePrefix("de ")
+    val titles=raw.split(Regex("[,;\\n]+|\\s+et\\s+")).map { it.trim().removePrefix("-").trim() }.filter { it.isNotBlank() }.take(30)
+    (if(titles.isEmpty()) listOf("Nouvelle tâche") else titles).map { title -> NalaActionDraft(title.replaceFirstChar { if(it.isLowerCase()) it.titlecase() else it.toString() },"task","Tâche créée depuis la discussion avec Nala") }
+   }
    q.contains("objectif") -> listOf(NalaActionDraft(text.substringAfter("objectif").trim().ifBlank{"Nouvel objectif"},"goal","Objectif défini avec Nala"))
    q.contains("routine") -> listOf(NalaActionDraft(text.substringAfter("routine").trim().ifBlank{"Nouvelle routine"},"routine","Routine créée avec Nala"))
    q.contains("défi") || q.contains("defi") -> listOf(NalaActionDraft(text.substringAfter("défi",text.substringAfter("defi")).trim().ifBlank{"Nouveau défi"},"challenge","Défi proposé par Nala"))
@@ -249,7 +256,7 @@ fun NalaPage(
     showDeleteConfirm=true
     reply("Je peux supprimer les $deleteType correspondant à ta demande. Vérifie bien avant de confirmer : cette action est irréversible.")
    }
-   listOf("crée","cree","créer","creer","prépare","prepare","organise","organiser","planifie","planifier","monter un projet","nouveau projet").any{q.contains(it)} -> makePlan(question)
+   nalaPrefs.allowActions && listOf("crée","cree","créer","creer","prépare","prepare","organise","organiser","planifie","planifier","monter un projet","nouveau projet","ajoute","ajouter").any{q.contains(it)} -> makePlan(question)
    else -> reply(question)
   }
  }
@@ -257,9 +264,9 @@ fun NalaPage(
   if(messages.isNotEmpty()) listState.animateScrollToItem(messages.lastIndex)
   val index=typingIndex
   if(index>=0 && index<messages.size) {
-   val answer=nalaAnswer(messages[index-1].text,progression,doneHabits,openTasks,goals.size,sessions.size,routines.size,lastUserMessage)
+   val answer=nalaAnswer(messages[index-1].text,progression,doneHabits,openTasks,goals.size,sessions.size,routines.size,lastUserMessage,nalaPrefs)
    var shown=""
-   answer.forEach { ch -> shown+=ch;messages[index]=NalaChatMessage(false,shown,true);kotlinx.coroutines.delay(17) }
+   answer.forEach { ch -> shown+=ch;messages[index]=NalaChatMessage(false,shown,true);kotlinx.coroutines.delay(nalaPrefs.responseSpeed.toLong()) }
    messages[index]=NalaChatMessage(false,answer,false)
    typingIndex=-1
   }
@@ -274,6 +281,7 @@ fun NalaPage(
    Surface(color=AscendTheme.selected,shape=RoundedCornerShape(20.dp)) {
     Text("Niv. "+(progression.xp/100+1),Modifier.padding(horizontal=11.dp,vertical=7.dp),color=AscendTheme.accent,fontSize=10.sp,fontWeight=FontWeight.Bold)
    }
+   if(BuildConfig.EXPERIMENTAL_BUILD) IconButton(onClick={showDebug=true}) { Icon(Icons.Filled.Settings,"Mode DEBUG Nala",tint=AscendTheme.muted) }
   }
   HorizontalDivider(color=AscendTheme.outline)
   LazyColumn(Modifier.weight(1f).fillMaxWidth(),state=listState,contentPadding=PaddingValues(horizontal=15.dp,vertical=14.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
@@ -302,7 +310,7 @@ fun NalaPage(
     Row(Modifier.fillMaxWidth(),horizontalArrangement=if(msg.fromUser) Arrangement.End else Arrangement.Start,verticalAlignment=Alignment.Bottom) {
      if(!msg.fromUser) NalaMascot(Modifier.size(32.dp),mood=1)
      Surface(color=if(msg.fromUser) AscendTheme.selected else AscendTheme.surface,shape=if(msg.fromUser) RoundedCornerShape(18.dp,5.dp,18.dp,18.dp) else RoundedCornerShape(5.dp,18.dp,18.dp,18.dp),border=androidx.compose.foundation.BorderStroke(1.dp,AscendTheme.outline),modifier=Modifier.widthIn(max=300.dp)) {
-      Text(msg.text+(if(msg.typing) " ▍" else ""),Modifier.padding(horizontal=13.dp,vertical=11.dp),color=AscendTheme.text,fontSize=13.sp,lineHeight=19.sp)
+      if(msg.typing && msg.text.isBlank()) NalaTypingDots(Modifier.padding(horizontal=13.dp,vertical=12.dp)) else Text(msg.text+(if(msg.typing) " ▍" else ""),Modifier.padding(horizontal=13.dp,vertical=11.dp),color=AscendTheme.text,fontSize=13.sp,lineHeight=19.sp)
      }
     }
    }
@@ -354,4 +362,38 @@ fun NalaPage(
   }) { Text("Supprimer",color=AscendTheme.accent) }},
   dismissButton={TextButton(onClick={showDeleteConfirm=false}){Text("Annuler",color=AscendTheme.muted)}}
  )
+}
+
+@Composable
+private fun NalaTypingDots(modifier:Modifier=Modifier) {
+ val t=androidx.compose.animation.core.rememberInfiniteTransition(label="nala_typing")
+ val a by t.animateFloat(0.25f,1f,androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(450),androidx.compose.animation.core.RepeatMode.Reverse),label="a")
+ val b by t.animateFloat(0.25f,1f,androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(450,delayMillis=150),androidx.compose.animation.core.RepeatMode.Reverse),label="b")
+ val c by t.animateFloat(0.25f,1f,androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(450,delayMillis=300),androidx.compose.animation.core.RepeatMode.Reverse),label="c")
+ Row(modifier,horizontalArrangement=Arrangement.spacedBy(5.dp),verticalAlignment=Alignment.CenterVertically) { listOf(a,b,c).forEach { alpha->Box(Modifier.size(7.dp).background(AscendTheme.accent.copy(alpha=alpha),RoundedCornerShape(50))) } }
+}
+@Composable
+private fun NalaDebugDialog(initial:NalaPreferences,onDismiss:()->Unit,onSave:(NalaPreferences)->Unit) {
+ var personality by remember(initial){mutableStateOf(initial.personality)}
+ var tone by remember(initial){mutableStateOf(initial.tone)}
+ var greeting by remember(initial){mutableStateOf(initial.greeting)}
+ var fallback by remember(initial){mutableStateOf(initial.customFallback)}
+ var speed by remember(initial){mutableFloatStateOf(initial.responseSpeed.toFloat())}
+ var typing by remember(initial){mutableStateOf(initial.showTyping)}
+ var smallTalk by remember(initial){mutableStateOf(initial.smallTalk)}
+ var actions by remember(initial){mutableStateOf(initial.allowActions)}
+ AlertDialog(onDismissRequest=onDismiss,containerColor=AscendTheme.surface,title={Text("DEBUG NALA",color=AscendTheme.text,fontWeight=FontWeight.Bold)},text={
+  Column(Modifier.fillMaxWidth().heightIn(max=520.dp).verticalScroll(androidx.compose.foundation.rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+   Text("PERSONNALITÉ",color=AscendTheme.accent,fontSize=10.sp,fontWeight=FontWeight.Bold)
+   OutlinedTextField(personality,{personality=it},label={Text("Personnalité")},singleLine=true,modifier=Modifier.fillMaxWidth())
+   OutlinedTextField(tone,{tone=it},label={Text("Ton de voix")},singleLine=true,modifier=Modifier.fillMaxWidth())
+   OutlinedTextField(greeting,{greeting=it},label={Text("Salutation")},modifier=Modifier.fillMaxWidth(),minLines=2)
+   OutlinedTextField(fallback,{fallback=it},label={Text("Réponse si inconnue")},modifier=Modifier.fillMaxWidth(),minLines=3)
+   Text("Vitesse : ${speed.toInt()} ms / caractère",color=AscendTheme.text,fontSize=12.sp)
+   Slider(value=speed,onValueChange={speed=it},valueRange=1f..80f)
+   Row(verticalAlignment=Alignment.CenterVertically) { Checkbox(typing,{typing=it});Text("Animation d'écriture",color=AscendTheme.text,fontSize=12.sp) }
+   Row(verticalAlignment=Alignment.CenterVertically) { Checkbox(smallTalk,{smallTalk=it});Text("Conversations quotidiennes",color=AscendTheme.text,fontSize=12.sp) }
+   Row(verticalAlignment=Alignment.CenterVertically) { Checkbox(actions,{actions=it});Text("Autoriser les actions ASCEND",color=AscendTheme.text,fontSize=12.sp) }
+  }
+ },confirmButton={TextButton(onClick={onSave(NalaPreferences(personality,tone,greeting,speed.toInt(),typing,smallTalk,actions,fallback))}){Text("Enregistrer",color=AscendTheme.accent)}},dismissButton={TextButton(onClick=onDismiss){Text("Annuler",color=AscendTheme.muted)}})
 }
