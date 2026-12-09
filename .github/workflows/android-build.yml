@@ -32,7 +32,7 @@ jobs:
       - name: Upload experimental APK
         uses: actions/upload-artifact@v4
         with:
-          name: ASCEND-V1.0-BETA-EXPERIMENTAL-debug
+          name: ASCEND-V1-EXPERIMENTAL-debug
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
