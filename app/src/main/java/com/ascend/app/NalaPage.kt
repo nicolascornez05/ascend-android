@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.Pets
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.text.KeyboardActions
@@ -158,6 +159,10 @@ fun NalaPage(
  var lastUserMessage by remember{mutableStateOf("")}
  var nalaPrefs by remember { mutableStateOf(repo.nalaPreferences()) }
  var showDebug by remember { mutableStateOf(false) }
+ var showDarkNala by remember { mutableStateOf(false) }
+ var showDarkPin by remember { mutableStateOf(false) }
+ var darkXp by remember { mutableStateOf("10") }
+ var darkCoins by remember { mutableStateOf("5") }
  var queuedReply by remember { mutableStateOf<String?>(null) }
  var pendingActions by remember{mutableStateOf<List<NalaActionDraft>>(emptyList())}
  var deleteTarget by remember{mutableStateOf<String?>(null)}
@@ -293,6 +298,7 @@ fun NalaPage(
    Surface(color=AscendTheme.selected,shape=RoundedCornerShape(20.dp)) {
     Text("Niv. "+(progression.xp/100+1),Modifier.padding(horizontal=11.dp,vertical=7.dp),color=AscendTheme.accent,fontSize=10.sp,fontWeight=FontWeight.Bold)
    }
+   IconButton(onClick={showDarkPin=true}) { Icon(Icons.Filled.Lock,"Dark Nala",tint=Color(0xFF9B7BFF)) }
    if(BuildConfig.EXPERIMENTAL_BUILD) IconButton(onClick={showDebug=true}) { Icon(Icons.Filled.Settings,"Mode DEBUG Nala",tint=AscendTheme.muted) }
   }
   HorizontalDivider(color=AscendTheme.outline)
@@ -353,7 +359,20 @@ fun NalaPage(
    }
   }
  }
- if(showDeleteConfirm) AlertDialog(
+ if(showDebug) NalaDebugDialog(initial=nalaPrefs,onDismiss={showDebug=false},onSave={value->nalaPrefs=value;repo.saveNalaPreferences(value);showDebug=false})
+  if(showDarkPin) AscendPinDialog(title="Accès Dark Nala",onDismiss={showDarkPin=false},onVerified={showDarkPin=false;showDarkNala=true})
+  if(showDarkNala) AlertDialog(onDismissRequest={showDarkNala=false},containerColor=AscendTheme.surface,title={Text("DARK NALA",color=Color(0xFFB69AFF),fontWeight=FontWeight.Bold)},text={
+   Column(verticalArrangement=Arrangement.spacedBy(9.dp)) {
+    Text("Attribution manuelle de récompenses. Chaque attribution est volontaire et nécessite le PIN.",color=AscendTheme.muted,fontSize=12.sp)
+    OutlinedTextField(darkXp,{darkXp=it.filter(Char::isDigit).take(6)},label={Text("XP à attribuer")},singleLine=true)
+    OutlinedTextField(darkCoins,{darkCoins=it.filter(Char::isDigit).take(6)},label={Text("Pièces à attribuer")},singleLine=true)
+   }
+  },confirmButton={TextButton(onClick={
+   val xp=(darkXp.toIntOrNull()?:0).coerceIn(0,100000)
+   val coins=(darkCoins.toIntOrNull()?:0).coerceIn(0,100000)
+   repo.adjustProgression(xp,coins);onProgressionChanged();showDarkNala=false;reply("Dark Nala a attribué $xp XP et $coins pièces à ta progression.",true)
+  }){Text("Attribuer",color=Color(0xFFB69AFF))}},dismissButton={TextButton(onClick={showDarkNala=false}){Text("Annuler",color=AscendTheme.muted)}})
+  if(showDeleteConfirm) AlertDialog(
   onDismissRequest={showDeleteConfirm=false},
   containerColor=AscendTheme.surface,
   title={Text("Confirmer la suppression ?",color=AscendTheme.text)},
@@ -408,4 +427,17 @@ private fun NalaDebugDialog(initial:NalaPreferences,onDismiss:()->Unit,onSave:(N
    Row(verticalAlignment=Alignment.CenterVertically) { Checkbox(actions,{actions=it});Text("Autoriser les actions ASCEND",color=AscendTheme.text,fontSize=12.sp) }
   }
  },confirmButton={TextButton(onClick={onSave(NalaPreferences(personality,tone,greeting,speed.toInt(),typing,smallTalk,actions,fallback))}){Text("Enregistrer",color=AscendTheme.accent)}},dismissButton={TextButton(onClick=onDismiss){Text("Annuler",color=AscendTheme.muted)}})
+}
+
+@Composable
+private fun AscendPinDialog(title:String,onDismiss:()->Unit,onVerified:()->Unit) {
+ var pin by remember { mutableStateOf("") }
+ var error by remember { mutableStateOf(false) }
+ AlertDialog(onDismissRequest=onDismiss,containerColor=AscendTheme.surface,title={Text(title,color=AscendTheme.text)},text={
+  Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
+   Text("Saisis le code PIN pour continuer.",color=AscendTheme.muted,fontSize=12.sp)
+   OutlinedTextField(value=pin,onValueChange={pin=it.filter(Char::isDigit).take(4);error=false},singleLine=true,label={Text("Code PIN")},visualTransformation=androidx.compose.ui.text.input.PasswordVisualTransformation(),keyboardOptions=KeyboardOptions(keyboardType=androidx.compose.ui.text.input.KeyboardType.NumberPassword),modifier=Modifier.fillMaxWidth())
+   if(error) Text("Code PIN incorrect.",color=Color(0xFFFF737B),fontSize=11.sp)
+  }
+ },confirmButton={TextButton(onClick={if(pin=="0788")onVerified() else error=true}){Text("Déverrouiller",color=AscendTheme.accent)}},dismissButton={TextButton(onClick=onDismiss){Text("Annuler",color=AscendTheme.muted)}})
 }
