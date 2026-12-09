@@ -225,58 +225,161 @@ private fun AscendAppContent(repo: LocalRepository) {
 
 @Composable
 private fun Home(modifier: Modifier, habits: List<Habit>, tasks: List<TaskItem>, goals: List<Goal>, sessions: List<SportSession>, repo: LocalRepository, progression: Progression, widgets: Set<String>, navigate: (Int)->Unit) {
-    val done = habits.count { it.completedOn == repo.today() }
-    val pending = tasks.count { !it.done }
-    LazyColumn(modifier.fillMaxSize().background(Night), contentPadding=PaddingValues(20.dp), verticalArrangement=Arrangement.spacedBy(16.dp)) {
+    val today = repo.today()
+    val doneHabits = habits.count { it.completedOn == today }
+    val pendingTasks = tasks.count { !it.done }
+    val doneTasks = tasks.count { it.done }
+    val discipline = disciplineIndex(habits,tasks,goals,sessions,today)
+    val todayLabel = runCatching { java.time.LocalDate.parse(today).format(java.time.format.DateTimeFormatter.ofPattern("EEEE d MMMM",Locale.FRENCH)) }.getOrDefault(today)
+    LazyColumn(
+        modifier.fillMaxSize().background(Night),
+        contentPadding=PaddingValues(start=18.dp,end=18.dp,top=18.dp,bottom=30.dp),
+        verticalArrangement=Arrangement.spacedBy(14.dp)
+    ) {
         item {
-            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-                AscendBrandMark(34.dp)
-                Text("ASCEND",color=White,fontSize=15.sp,fontWeight=FontWeight.Black,letterSpacing=3.sp)
-                Surface(color=Color(0xFF132B4C),shape=RoundedCornerShape(7.dp)) {
-                    Text("EXPÉRIMENTAL",color=Blue,fontSize=9.sp,fontWeight=FontWeight.Bold,modifier=Modifier.padding(horizontal=7.dp,vertical=4.dp))
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+                Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)) {
+                    Text(todayLabel.replaceFirstChar { it.uppercase() },color=Muted,fontSize=11.sp)
+                    Text("Bonjour, ${repo.profile().displayName.ifBlank { "ASCENDER" }}",color=White,fontSize=24.sp,fontWeight=FontWeight.Bold)
+                    Text("Prends le temps d'avancer, une action après l'autre.",color=Muted,fontSize=12.sp)
                 }
-            }
-            Text("Construis ta constance.",color=White,fontSize=27.sp,fontWeight=FontWeight.Bold)
-            Text("Chaque effort compte.",color=Muted)
-        }
-        if("summary" in widgets) item { ProgressionCard(progression, disciplineIndex(habits,tasks,goals,sessions,repo.today())) }
-        if("habits" in widgets) item {
-            Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(24.dp)) {
-                Column(Modifier.padding(20.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
-                    Text("TON JOUR",color=Muted,fontSize=11.sp,fontWeight=FontWeight.Bold)
-                    Text("Avance à ton rythme.",color=White,fontSize=22.sp,fontWeight=FontWeight.Bold)
-                    Text("Les petites actions répétées créent de grands changements.",color=Muted)
-                    LinearProgressIndicator(progress={if(habits.isEmpty()) 0f else done.toFloat()/habits.size},modifier=Modifier.fillMaxWidth(),color=Blue,trackColor=Line)
-                    Text("$done / " + habits.size + " habitudes validées aujourd'hui",color=Muted,fontSize=11.sp)
+                Surface(color=Color(0xFF10294A),shape=RoundedCornerShape(16.dp),border=androidx.compose.foundation.BorderStroke(1.dp,Line)) {
+                    AscendBrandMark(42.dp,Modifier.padding(10.dp))
                 }
             }
         }
-        if("tasks" in widgets) item { Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-            Stat("$done/"+habits.size,"Habitudes",Modifier.weight(1f))
-            Stat("$pending","Tâches restantes",Modifier.weight(1f))
-        } }
-        if("goals" in widgets) item { Text("Objectifs en cours",color=White,fontSize=18.sp,fontWeight=FontWeight.Bold) }
-        if("goals" in widgets && goals.isEmpty()) item { Empty("Aucun objectif","Ajoute ton premier objectif dans l'onglet Objectifs.") }
-        if("goals" in widgets) items(goals.take(3),key={it.id}) { g ->
-            Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp)) {
-                Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                    Text(g.title,color=White,fontWeight=FontWeight.SemiBold)
-                    LinearProgressIndicator(progress={(g.progress.toFloat()/g.target.coerceAtLeast(1)).coerceIn(0f,1f)},modifier=Modifier.fillMaxWidth(),color=Blue,trackColor=Line)
-                    Text(g.progress.toString()+" / "+g.target,color=Muted,fontSize=11.sp)
-                }
-            }
-        }
-        if("shortcuts" in widgets) item {
-            Text("ACCÈS RAPIDE",color=Muted,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.2.sp)
-            Row(horizontalArrangement=Arrangement.spacedBy(7.dp)) {
-                listOf(1 to "Sport",2 to "Habitudes",3 to "Tâches",6 to "Planning").forEach { (target,label) ->
-                    Surface(onClick={navigate(target)},modifier=Modifier.weight(1f),color=Panel,shape=RoundedCornerShape(13.dp)) {
-                        Text(label,color=White,fontSize=10.sp,fontWeight=FontWeight.SemiBold,modifier=Modifier.padding(vertical=12.dp),textAlign=androidx.compose.ui.text.style.TextAlign.Center)
+        if("summary" in widgets) item {
+            Card(
+                colors=CardDefaults.cardColors(containerColor=Color(0xFF10233B)),
+                shape=RoundedCornerShape(26.dp),
+                border=androidx.compose.foundation.BorderStroke(1.dp,Color(0xFF28558A))
+            ) {
+                Column(Modifier.fillMaxWidth().padding(19.dp),verticalArrangement=Arrangement.spacedBy(13.dp)) {
+                    Row(verticalAlignment=Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)) {
+                            Text("TA PROGRESSION",color=Color(0xFF91BFFF),fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.5.sp)
+                            Text("Niveau ${progression.xp/100+1}",color=White,fontSize=26.sp,fontWeight=FontWeight.Bold)
+                            Text("${progression.xp} XP cumulés",color=Muted,fontSize=11.sp)
+                        }
+                        Box(Modifier.size(76.dp).background(Color(0xFF1D4B80),RoundedCornerShape(24.dp)),contentAlignment=Alignment.Center) {
+                            Text("$discipline",color=White,fontSize=26.sp,fontWeight=FontWeight.Bold)
+                            Text(" /100",color=Color(0xFFB8D4FF),fontSize=8.sp,modifier=Modifier.padding(top=39.dp))
+                        }
+                    }
+                    LinearProgressIndicator(progress={(progression.xp%100)/100f},modifier=Modifier.fillMaxWidth().height(7.dp),color=Color(0xFF6AA6FF),trackColor=Color(0xFF294463))
+                    Row(verticalAlignment=Alignment.CenterVertically) {
+                        Text("${progression.xp%100} / 100 XP vers le prochain niveau",color=Color(0xFFB8CBE3),fontSize=10.sp,modifier=Modifier.weight(1f))
+                        Text("◆ ${progression.coins}",color=Color(0xFF9CC5FF),fontWeight=FontWeight.Bold,fontSize=12.sp)
                     }
                 }
             }
         }
-        item { Text("Tes données restent sur cet appareil.",color=Muted,fontSize=11.sp) }
+        if("tasks" in widgets) item {
+            Row(horizontalArrangement=Arrangement.spacedBy(9.dp)) {
+                HomeMetric(" $doneHabits / ${habits.size}","Habitudes",Icons.Filled.Repeat,Modifier.weight(1f))
+                HomeMetric("$pendingTasks","Tâches restantes",Icons.Filled.CheckCircle,Modifier.weight(1f))
+                HomeMetric("${sessions.size}","Séances",Icons.Filled.FitnessCenter,Modifier.weight(1f))
+            }
+        }
+        if("habits" in widgets) item {
+            Column(verticalArrangement=Arrangement.spacedBy(9.dp)) {
+                HomeSectionTitle("Tes habitudes","Voir tout",onClick={navigate(2)})
+                Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(22.dp)) {
+                    Column(Modifier.padding(horizontal=15.dp,vertical=7.dp)) {
+                        if(habits.isEmpty()) Empty("Aucune habitude","Ajoute une habitude pour commencer ton suivi.")
+                        else habits.take(4).forEach { h ->
+                            Row(Modifier.fillMaxWidth().padding(vertical=11.dp),verticalAlignment=Alignment.CenterVertically) {
+                                Box(Modifier.size(34.dp).background(Color(0xFF142D4D),RoundedCornerShape(11.dp)),contentAlignment=Alignment.Center) {
+                                    Icon(Icons.Filled.Repeat,null,tint=Blue,modifier=Modifier.size(17.dp))
+                                }
+                                Spacer(Modifier.width(10.dp))
+                                Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)) {
+                                    Text(h.title,color=White,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
+                                    Text(if(h.completedOn==today) "Validée aujourd'hui" else "À réaliser aujourd'hui",color=Muted,fontSize=10.sp)
+                                }
+                                Icon(if(h.completedOn==today) Icons.Filled.CheckCircle else Icons.Filled.ChevronRight,null,tint=if(h.completedOn==today) Blue else Muted)
+                            }
+                            if(h.id!=habits.take(4).lastOrNull()?.id) HorizontalDivider(color=Line.copy(alpha=0.65f))
+                        }
+                    }
+                }
+            }
+        }
+        if("goals" in widgets) item {
+            Column(verticalArrangement=Arrangement.spacedBy(9.dp)) {
+                HomeSectionTitle("Objectifs en cours","Explorer",onClick={navigate(4)})
+                if(goals.isEmpty()) Empty("Aucun objectif","Définis un cap et suis tes étapes.")
+                else goals.take(3).forEach { goal ->
+                    Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(15.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                            Row(verticalAlignment=Alignment.CenterVertically) {
+                                Text(goal.title,color=White,fontSize=12.sp,fontWeight=FontWeight.SemiBold,modifier=Modifier.weight(1f))
+                                Text("${(goal.progress.toFloat()/goal.target.coerceAtLeast(1)*100).toInt().coerceIn(0,100)}%",color=Blue,fontSize=12.sp,fontWeight=FontWeight.Bold)
+                            }
+                            LinearProgressIndicator(progress={(goal.progress.toFloat()/goal.target.coerceAtLeast(1)).coerceIn(0f,1f)},modifier=Modifier.fillMaxWidth().height(6.dp),color=Blue,trackColor=Line)
+                            Text("${goal.progress} / ${goal.target} étapes",color=Muted,fontSize=10.sp)
+                        }
+                    }
+                }
+            }
+        }
+        if("shortcuts" in widgets) item {
+            Column(verticalArrangement=Arrangement.spacedBy(9.dp)) {
+                Text("ACCÈS RAPIDE",color=Muted,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.4.sp)
+                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                    listOf(1 to ("Sport" to Icons.Filled.FitnessCenter),2 to ("Habitudes" to Icons.Filled.Repeat),3 to ("Tâches" to Icons.Filled.CheckCircle),6 to ("Planning" to Icons.Filled.CalendarMonth)).forEach { (target,item) ->
+                        Surface(onClick={navigate(target)},modifier=Modifier.weight(1f),color=Panel,shape=RoundedCornerShape(15.dp),border=androidx.compose.foundation.BorderStroke(1.dp,Line)) {
+                            Column(Modifier.padding(vertical=12.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                                Icon(item.second,null,tint=Blue,modifier=Modifier.size(20.dp))
+                                Text(item.first,color=White,fontSize=9.sp,fontWeight=FontWeight.SemiBold)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if("tasks" in widgets) item {
+            Column(verticalArrangement=Arrangement.spacedBy(9.dp)) {
+                HomeSectionTitle("Priorités","Gérer",onClick={navigate(3)})
+                Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(20.dp)) {
+                    Column(Modifier.padding(horizontal=15.dp,vertical=7.dp)) {
+                        if(tasks.isEmpty()) Empty("Aucune tâche","Tu peux ajouter une tâche depuis cette rubrique.")
+                        else tasks.filter { !it.done }.take(4).forEach { task ->
+                            Row(Modifier.fillMaxWidth().padding(vertical=11.dp),verticalAlignment=Alignment.CenterVertically) {
+                                Icon(Icons.Filled.RadioButtonUnchecked,null,tint=Blue)
+                                Spacer(Modifier.width(10.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(task.title,color=White,fontSize=12.sp,fontWeight=FontWeight.Medium)
+                                    Text("À faire",color=Muted,fontSize=10.sp)
+                                }
+                                Icon(Icons.Filled.ChevronRight,null,tint=Muted)
+                            }
+                        }
+                        if(doneTasks>0) Text("$doneTasks tâche(s) déjà terminée(s)",color=Muted,fontSize=10.sp,modifier=Modifier.padding(vertical=7.dp))
+                    }
+                }
+            }
+        }
+        item { Text("Tes données restent sur cet appareil. ASCEND fonctionne hors ligne.",color=Muted,fontSize=10.sp,modifier=Modifier.padding(top=4.dp)) }
+    }
+}
+
+@Composable
+private fun HomeMetric(value:String,label:String,icon:androidx.compose.ui.graphics.vector.ImageVector,modifier:Modifier) {
+    Card(modifier,colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(17.dp),border=androidx.compose.foundation.BorderStroke(1.dp,Line)) {
+        Column(Modifier.fillMaxWidth().padding(11.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
+            Icon(icon,null,tint=Blue,modifier=Modifier.size(17.dp))
+            Text(value,color=White,fontSize=17.sp,fontWeight=FontWeight.Bold)
+            Text(label,color=Muted,fontSize=9.sp,maxLines=1)
+        }
+    }
+}
+
+@Composable
+private fun HomeSectionTitle(title:String,action:String,onClick:()->Unit) {
+    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+        Text(title,color=White,fontSize=17.sp,fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f))
+        TextButton(onClick=onClick) { Text("$action  →",color=Blue,fontSize=10.sp) }
     }
 }
 
@@ -478,23 +581,37 @@ private fun RoutineDialog(onDismiss:()->Unit,onSave:(String,Int)->Unit) {
 
 @Composable
 private fun Header(title:String,subtitle:String,onAdd:()->Unit) {
-    Row(Modifier.fillMaxWidth().padding(top=28.dp,bottom=20.dp),verticalAlignment=Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) { Text(title,color=White,fontSize=25.sp,fontWeight=FontWeight.Bold);Text(subtitle,color=Muted,fontSize=12.sp) }
-        FilledTonalIconButton(onClick=onAdd) { Icon(Icons.Filled.Add,"Ajouter",tint=Blue) }
+    Column(Modifier.fillMaxWidth().padding(top=22.dp,bottom=14.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment=Alignment.CenterVertically) {
+            Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                Text("ASCEND  /  ESPACE PERSONNEL",color=Blue,fontSize=9.sp,fontWeight=FontWeight.Bold,letterSpacing=1.4.sp)
+                Text(title,color=White,fontSize=27.sp,fontWeight=FontWeight.Bold)
+                Text(subtitle,color=Muted,fontSize=12.sp)
+            }
+            Surface(color=Color(0xFF142B49),shape=RoundedCornerShape(16.dp),border=androidx.compose.foundation.BorderStroke(1.dp,Line)) {
+                IconButton(onClick=onAdd,modifier=Modifier.size(48.dp)) { Icon(Icons.Filled.Add,"Ajouter",tint=Blue) }
+            }
+        }
+        HorizontalDivider(color=Line.copy(alpha=0.7f))
     }
 }
 @Composable
 private fun Empty(title:String,message:String) {
-    Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(20.dp),modifier=Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(20.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-            Icon(Icons.Filled.AutoAwesome,null,tint=Blue);Text(title,color=White,fontWeight=FontWeight.SemiBold);Text(message,color=Muted,fontSize=13.sp)
+    Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(21.dp),modifier=Modifier.fillMaxWidth(),border=androidx.compose.foundation.BorderStroke(1.dp,Line)) {
+        Column(Modifier.fillMaxWidth().padding(22.dp),horizontalAlignment=Alignment.Start,verticalArrangement=Arrangement.spacedBy(9.dp)) {
+            Box(Modifier.size(43.dp).background(Color(0xFF142B49),RoundedCornerShape(14.dp)),contentAlignment=Alignment.Center) { Icon(Icons.Filled.AutoAwesome,null,tint=Blue) }
+            Text(title,color=White,fontWeight=FontWeight.Bold,fontSize=15.sp)
+            Text(message,color=Muted,fontSize=12.sp,lineHeight=18.sp)
         }
     }
 }
 @Composable
 private fun Stat(value:String,label:String,modifier:Modifier) {
-    Card(modifier,colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp)) {
-        Column(Modifier.padding(15.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) { Text(value,color=White,fontSize=22.sp,fontWeight=FontWeight.Bold);Text(label,color=Muted,fontSize=11.sp) }
+    Card(modifier,colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp),border=androidx.compose.foundation.BorderStroke(1.dp,Line)) {
+        Column(Modifier.fillMaxWidth().padding(14.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+            Text(value,color=White,fontSize=21.sp,fontWeight=FontWeight.Bold)
+            Text(label,color=Muted,fontSize=10.sp)
+        }
     }
 }
 @Composable
@@ -649,25 +766,27 @@ private fun disciplineIndex(habits: List<Habit>, tasks: List<TaskItem>, goals: L
 private fun ProgressionCard(progression: Progression, discipline: Int) {
     val level = progression.xp / 100 + 1
     val current = progression.xp % 100
-    Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(22.dp)) {
-        Column(Modifier.fillMaxWidth().padding(18.dp),verticalArrangement=Arrangement.spacedBy(9.dp)) {
+    Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF10233B)),shape=RoundedCornerShape(24.dp),border=androidx.compose.foundation.BorderStroke(1.dp,Color(0xFF28558A))) {
+        Column(Modifier.fillMaxWidth().padding(18.dp),verticalArrangement=Arrangement.spacedBy(11.dp)) {
             Row(verticalAlignment=Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("NIVEAU $level",color=Blue,fontSize=11.sp,fontWeight=FontWeight.Bold,letterSpacing=1.5.sp)
-                    Text(progression.xp.toString()+" XP",color=White,fontSize=25.sp,fontWeight=FontWeight.Bold)
+                Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)) {
+                    Text("PROGRESSION ASCEND",color=Color(0xFF91BFFF),fontSize=9.sp,fontWeight=FontWeight.Bold,letterSpacing=1.4.sp)
+                    Text("Niveau $level",color=White,fontSize=25.sp,fontWeight=FontWeight.Bold)
+                    Text("${progression.xp} XP cumulés",color=Muted,fontSize=10.sp)
                 }
                 Column(horizontalAlignment=Alignment.End) {
-                    Text(progression.coins.toString(),color=White,fontSize=22.sp,fontWeight=FontWeight.Bold)
-                    Text("pièces",color=Muted,fontSize=11.sp)
+                    Text("◆ ${progression.coins}",color=Color(0xFF9CC5FF),fontSize=20.sp,fontWeight=FontWeight.Bold)
+                    Text("pièces ASCEND",color=Muted,fontSize=9.sp)
                 }
             }
-            LinearProgressIndicator(progress={current/100f},modifier=Modifier.fillMaxWidth(),color=Blue,trackColor=Line)
-            Text("$current / 100 XP avant le niveau suivant",color=Muted,fontSize=11.sp)
-            Text("Indice de discipline : $discipline / 100",color=Blue,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
+            LinearProgressIndicator(progress={current/100f},modifier=Modifier.fillMaxWidth().height(7.dp),color=Color(0xFF6AA6FF),trackColor=Color(0xFF294463))
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                Text("$current / 100 XP avant le niveau suivant",color=Muted,fontSize=10.sp,modifier=Modifier.weight(1f))
+                Text("Discipline $discipline/100",color=Blue,fontSize=10.sp,fontWeight=FontWeight.Bold)
+            }
         }
     }
 }
-
 
 @Composable
 private fun ProfilePage(
