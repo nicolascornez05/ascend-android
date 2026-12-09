@@ -69,8 +69,12 @@ private fun AscendApp(repo: LocalRepository) {
         repeat(100) { index -> delay(50); loadProgress = (index + 1) / 100f }
         loading = false
     }
+    var showNalaIntroduction by remember { mutableStateOf(repo.shouldShowNalaIntroduction()) }
     var onboarding by remember { mutableStateOf(repo.shouldShowFirstLaunch()) }
     if (loading) AscendLoadingScreen(loadProgress)
+    else if (showNalaIntroduction) NalaWelcomeScreen(
+        onBegin = { repo.completeNalaIntroduction(); showNalaIntroduction = false }
+    )
     else if (onboarding) FirstLaunchSetup(
         initialProfile=repo.profile(),
         onComplete={ profile,theme -> repo.saveProfile(profile);repo.saveThemeName(theme);repo.completeFirstLaunch();onboarding=false }
