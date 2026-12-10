@@ -17,7 +17,7 @@ data class UserProfile(val displayName: String = "Mon profil", val username: Str
 data class UserCategory(val id:String,val name:String,val color:String="#3987FF",val icon:String="Tag")
 data class StoreItem(val id: String, val category: String, val title: String, val description: String, val cost: Int, val symbol: String)
 data class NalaPreferences(val personality:String="Compagne bienveillante",val tone:String="Naturel et chaleureux",val greeting:String="Coucou ! Ça me fait plaisir de te retrouver.",val responseSpeed:Int=18,val showTyping:Boolean=true,val smallTalk:Boolean=true,val allowActions:Boolean=true,val customFallback:String="Je ne connais pas encore cette réponse.",val animateCharacter:Boolean=true,val useProgressContext:Boolean=true,val dailySuggestions:Boolean=true,val compactReplies:Boolean=false,val memoryEnabled:Boolean=true)
-data class AppPreferences(val floatingNalaEnabled:Boolean=true,val animationsEnabled:Boolean=true,val compactCards:Boolean=false,val hapticFeedback:Boolean=true,val progressHints:Boolean=true)
+data class AppPreferences(val floatingNalaEnabled:Boolean=true,val animationsEnabled:Boolean=true,val compactCards:Boolean=false,val hapticFeedback:Boolean=true,val progressHints:Boolean=true,val soundEffects:Boolean=true,val typingSounds:Boolean=true)
 
 data class RewardSettings(
     val habitXp: Int = 10, val habitCoins: Int = 2,
@@ -172,10 +172,10 @@ class LocalRepository(context: Context) {
     fun appPreferences(): AppPreferences {
         val j=try { JSONObject(prefs.getString("app_preferences","{}") ?: "{}") } catch (_:Exception) { JSONObject() }
         val d=AppPreferences()
-        return AppPreferences(j.optBoolean("floatingNalaEnabled",d.floatingNalaEnabled),j.optBoolean("animationsEnabled",d.animationsEnabled),j.optBoolean("compactCards",d.compactCards),j.optBoolean("hapticFeedback",d.hapticFeedback),j.optBoolean("progressHints",d.progressHints))
+        return AppPreferences(j.optBoolean("floatingNalaEnabled",d.floatingNalaEnabled),j.optBoolean("animationsEnabled",d.animationsEnabled),j.optBoolean("compactCards",d.compactCards),j.optBoolean("hapticFeedback",d.hapticFeedback),j.optBoolean("progressHints",d.progressHints),j.optBoolean("soundEffects",d.soundEffects),j.optBoolean("typingSounds",d.typingSounds))
     }
     fun saveAppPreferences(v:AppPreferences) {
-        prefs.edit().putString("app_preferences",JSONObject().put("floatingNalaEnabled",v.floatingNalaEnabled).put("animationsEnabled",v.animationsEnabled).put("compactCards",v.compactCards).put("hapticFeedback",v.hapticFeedback).put("progressHints",v.progressHints).toString()).apply()
+        prefs.edit().putString("app_preferences",JSONObject().put("floatingNalaEnabled",v.floatingNalaEnabled).put("animationsEnabled",v.animationsEnabled).put("compactCards",v.compactCards).put("hapticFeedback",v.hapticFeedback).put("progressHints",v.progressHints).put("soundEffects",v.soundEffects).put("typingSounds",v.typingSounds).toString()).apply()
     }
     fun themeName() = prefs.getString("theme_name","AMOLED bleu") ?: "AMOLED bleu"
     fun saveThemeName(value:String) { prefs.edit().putString("theme_name",value).apply() }
