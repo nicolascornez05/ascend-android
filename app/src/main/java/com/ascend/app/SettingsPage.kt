@@ -114,6 +114,8 @@ fun SettingsPage(modifier: Modifier, repo: LocalRepository, onAccentChanged:(Col
                 AppSwitch("Cartes compactes",appPrefs.compactCards){appPrefs=appPrefs.copy(compactCards=it);repo.saveAppPreferences(appPrefs)}
                 AppSwitch("Retour haptique",appPrefs.hapticFeedback){appPrefs=appPrefs.copy(hapticFeedback=it);repo.saveAppPreferences(appPrefs)}
                 AppSwitch("Conseils de progression",appPrefs.progressHints){appPrefs=appPrefs.copy(progressHints=it);repo.saveAppPreferences(appPrefs)}
+                AppSwitch("Effets sonores de navigation",appPrefs.soundEffects){appPrefs=appPrefs.copy(soundEffects=it);repo.saveAppPreferences(appPrefs)}
+                AppSwitch("Son discret pendant l’écriture de Nala",appPrefs.typingSounds){appPrefs=appPrefs.copy(typingSounds=it);repo.saveAppPreferences(appPrefs)}
             }
         }
 
