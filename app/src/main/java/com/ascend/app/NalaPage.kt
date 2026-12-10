@@ -82,6 +82,11 @@ private fun nalaAnswer(question:String,p:Progression,habits:Int,tasks:Int,goals:
  val greeting=listOf("bonjour","salut","coucou","hello","hey","yo").any{q==it || q.startsWith("$it ")}
  val response = when {
   greeting -> prefs.greeting
+  listOf("organiser ma journée","organiser ma journee","planning du jour","par quoi commencer","je ne sais pas par où commencer","je sais pas par où commencer").any{q.contains(it)} -> "On va faire simple : choisis une tâche importante, une petite action pour toi et un moment de pause. Tu as $tasks tâche(s) en attente et $habits habitude(s) déjà validée(s). Je te conseille de commencer par une action de 10 minutes, puis de réévaluer."
+  listOf("je procrastine","procrastination","j'arrive pas à commencer","j'arrive pas a commencer","pas envie de faire").any{q.contains(it)} -> "On réduit la marche : ouvre simplement la tâche, prépare ce qu'il faut et fais deux minutes. Tu n'as pas besoin de terminer maintenant. Le but est seulement de démarrer."
+  listOf("je suis démotivé","je suis demotive","j'ai abandonné","j'ai abandonne","je n'y arrive pas").any{q.contains(it)} -> "Une période difficile n'efface pas tes efforts précédents. On peut repartir avec un objectif minuscule aujourd'hui. Quelle serait la chose la plus facile à reprendre ?"
+  listOf("bonne nuit","je vais dormir","dormir","me reposer").any{q.contains(it)} -> "Alors termine tranquillement ce que tu fais, pose ton téléphone et accorde-toi du repos. Demain, on pourra reprendre avec une petite priorité."
+  listOf("comment progresser","comment m'améliorer","comment m ameliorer","améliorer mon organisation","ameliorer mon organisation").any{q.contains(it)} -> "Je te propose trois étapes : une priorité claire par jour, des tâches découpées en petites étapes et un bilan rapide le soir. La régularité compte davantage qu'une journée parfaite."
   listOf("ça va","ca va","comment vas-tu","comment tu vas","tu vas bien").any{q.contains(it)} -> "Moi, je suis toujours prête à discuter avec toi ! Mais surtout, comment toi tu te sens aujourd'hui ? Bonne journée, journée compliquée, ou un peu des deux ?"
   listOf("tu fais quoi","que fais-tu","tu fais quoi de beau","quoi de neuf chez toi").any{q.contains(it)} -> "Je suis tranquillement avec toi, prête à écouter tes histoires ou à t'aider dans ASCEND. Et toi, qu'est-ce que tu fais en ce moment ?"
   listOf("qui es-tu","tu es qui","parle de toi","présente-toi").any{q.contains(it)} -> "Je suis Nala, ta petite compagne dans ASCEND. Je suis inspirée de ton chat : j'aime les petites victoires, les discussions et les pauses câlins imaginaires. Je fonctionne hors ligne avec des réponses intégrées."
@@ -275,7 +280,7 @@ fun NalaPage(
    queuedReply=null
    if(nalaPrefs.showTyping) {
     var shown=""
-    answer.forEach { ch -> shown+=ch;messages[index]=NalaChatMessage(false,shown,true);kotlinx.coroutines.delay(nalaPrefs.responseSpeed.toLong()) }
+    answer.forEachIndexed { charIndex,ch -> shown+=ch;messages[index]=NalaChatMessage(false,shown,true);if(charIndex%5==0) AscendAudio.typing(repo.appPreferences().typingSounds);kotlinx.coroutines.delay(nalaPrefs.responseSpeed.toLong()) }
    }
    messages[index]=NalaChatMessage(false,answer,false)
    typingIndex=-1
