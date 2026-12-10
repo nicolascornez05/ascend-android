@@ -11,6 +11,7 @@ import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.ui.platform.LocalContext
 import android.app.Activity
 import androidx.compose.material3.*
@@ -115,6 +116,31 @@ fun SettingsPage(modifier: Modifier, repo: LocalRepository, onAccentChanged:(Col
                 AppSwitch("Conseils de progression",appPrefs.progressHints){appPrefs=appPrefs.copy(progressHints=it);repo.saveAppPreferences(appPrefs)}
             }
         }
+
+        var categories by remember { mutableStateOf(repo.categories()) }
+        var newCategory by remember { mutableStateOf(false) }
+        var categoryName by remember { mutableStateOf("") }
+        var categoryColor by remember { mutableStateOf("#3987FF") }
+        Card(colors=CardDefaults.cardColors(containerColor=AscendTheme.surface),shape=RoundedCornerShape(20.dp)) {
+            Column(Modifier.fillMaxWidth().padding(15.dp),verticalArrangement=Arrangement.spacedBy(9.dp)) {
+                Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) { Text("CATÉGORIES PERSONNALISÉES",color=AscendTheme.accent,fontWeight=FontWeight.Bold,fontSize=12.sp,modifier=Modifier.weight(1f));Text("${categories.size}/40",color=AscendTheme.muted,fontSize=10.sp) }
+                Text("Gère les catégories utilisées pour classer tes tâches. Les catégories par défaut sont déjà disponibles.",color=AscendTheme.muted,fontSize=10.sp)
+                categories.forEach { item -> Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
+                    Box(Modifier.size(12.dp).background(runCatching { Color(android.graphics.Color.parseColor(item.color)) }.getOrDefault(AscendTheme.accent),RoundedCornerShape(4.dp)))
+                    Spacer(Modifier.width(9.dp));Text(item.name,color=AscendTheme.text,modifier=Modifier.weight(1f),fontSize=12.sp)
+                    IconButton(onClick={categories=categories.filterNot{it.id==item.id};repo.saveCategories(categories)}) { Icon(Icons.Filled.DeleteOutline,"Supprimer la catégorie",tint=AscendTheme.muted) }
+                } }
+                OutlinedButton(onClick={newCategory=true},modifier=Modifier.fillMaxWidth(),enabled=categories.size<40){Text("Ajouter une catégorie")}
+            }
+        }
+        if(newCategory) AlertDialog(onDismissRequest={newCategory=false},containerColor=AscendTheme.surface,title={Text("Nouvelle catégorie",color=AscendTheme.text)},
+            text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(categoryName,{categoryName=it.take(32)},singleLine=true,label={Text("Nom de la catégorie")})
+                Text("Couleur",color=AscendTheme.muted,fontSize=11.sp)
+                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){listOf("#3987FF","#35C995","#FF8295","#F4B860","#A78BFA","#42C8D8","#C18BFF").forEach{c->Surface(onClick={categoryColor=c},color=runCatching{Color(android.graphics.Color.parseColor(c))}.getOrDefault(AscendTheme.accent),shape=RoundedCornerShape(50),modifier=Modifier.size(27.dp),border=if(categoryColor==c) androidx.compose.foundation.BorderStroke(2.dp,Color.White) else null){}}}
+            }},
+            confirmButton={TextButton(enabled=categoryName.isNotBlank()&&categories.none{it.name.equals(categoryName.trim(),true)},onClick={categories=categories+UserCategory("custom_${System.currentTimeMillis()}",categoryName.trim(),categoryColor);repo.saveCategories(categories);categoryName="";newCategory=false}){Text("Créer",color=AscendTheme.accent)}},
+            dismissButton={TextButton(onClick={newCategory=false}){Text("Annuler")}})
         Spacer(Modifier.height(12.dp))
         Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF111722)),shape=RoundedCornerShape(18.dp)) {
             Column(Modifier.fillMaxWidth().padding(15.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
