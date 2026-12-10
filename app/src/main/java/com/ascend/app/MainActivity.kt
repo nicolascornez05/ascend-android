@@ -9,6 +9,8 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -436,6 +438,7 @@ private fun HabitsPage(modifier: Modifier, list: MutableList<Habit>, repo: Local
     if(add) HabitDetailsDialog(onDismiss={add=false}) { title,description,category,frequency,target,unit,reminder,difficulty,notes -> list.add(Habit(repo.nextId(),title,description=description,category=category,frequency=frequency,target=target,unit=unit,reminder=reminder,difficulty=difficulty,notes=notes));repo.saveHabits(list.toList());add=false }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TasksPage(modifier: Modifier, list: MutableList<TaskItem>, repo: LocalRepository, rewards: RewardSettings, grant: (String,Int,Int)->Unit) {
     var add by remember { mutableStateOf(false) }; var editing by remember { mutableStateOf<TaskItem?>(null) }
@@ -447,7 +450,7 @@ private fun TasksPage(modifier: Modifier, list: MutableList<TaskItem>, repo: Loc
         Header("Mes tâches","Un espace complet pour organiser tes actions.") { add=true }
         OutlinedTextField(query,{query=it},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Rechercher une tâche")},colors=fieldColors())
         Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement=Arrangement.spacedBy(5.dp)) { listOf("À faire","Toutes","Terminées","En retard","Archivées").forEach { v -> FilterChip(selected=filter==v,onClick={filter=v},label={Text(v,fontSize=9.sp)}) } }
+        FlowRow(modifier=Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp),verticalArrangement=Arrangement.spacedBy(7.dp),maxItemsInEachRow=3) { listOf("À faire","Toutes","Terminées","En retard","Archivées").forEach { v -> FilterChip(selected=filter==v,onClick={filter=v},label={Text(v,fontSize=11.sp,maxLines=1)}) } }
         Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
             var catMenu by remember { mutableStateOf(false) }; var sortMenu by remember { mutableStateOf(false) }
             Box(Modifier.weight(1f)) { OutlinedButton(onClick={catMenu=true},modifier=Modifier.fillMaxWidth()){Text(category,modifier=Modifier.weight(1f),maxLines=1);Text("⌄")};DropdownMenu(expanded=catMenu,onDismissRequest={catMenu=false}){(listOf("Toutes")+categories).forEach{DropdownMenuItem(text={Text(it)},onClick={category=it;catMenu=false})}} }
