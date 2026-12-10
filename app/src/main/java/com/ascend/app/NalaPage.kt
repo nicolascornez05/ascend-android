@@ -108,7 +108,7 @@ private fun nalaAnswer(question:String,p:Progression,habits:Int,tasks:Int,goals:
   listOf("progrès","progres","statistique","stats","évolution","evolution").any{q.contains(it)} -> "Ton aperçu : ${p.xp} XP, niveau ${p.xp/100+1}, ${p.coins} pièces, $habits habitude(s) validée(s), $tasks tâche(s) en attente et $sessions séance(s)."
   listOf("motivation","motivé","difficile","abandon").any{q.contains(it)} -> "Tu as le droit de ralentir. La constance ne signifie pas tout réussir chaque jour. Fais une petite chose si tu en as l'énergie, sinon récupère."
   q.length < 3 -> "Je t'écoute. Tu peux m'en dire un peu plus ?"
-  else -> prefs.customFallback
+  else -> extendedNalaAnswer(question,p,habits,tasks,goals,sessions,routines,emptyList()) ?: prefs.customFallback
  }
  return when {
   !prefs.smallTalk && (q in listOf("salut","bonjour","coucou","hello","hey") || q.contains("tu fais quoi") || q.contains("ça va") || q.contains("ca va")) -> "Je suis surtout configurée pour t'aider dans ASCEND. Tu peux me demander de préparer tes tâches, objectifs, habitudes ou projets."
@@ -120,6 +120,16 @@ private fun nalaAnswer(question:String,p:Progression,habits:Int,tasks:Int,goals:
 }
 
 
+private fun guidedNalaAnswer(question:String,p:Progression,habits:Int,tasks:Int,goals:Int,sessions:Int,routines:Int,prefs:NalaPreferences):String {
+ val q=question.lowercase()
+ return when {
+  listOf("tache","tâche","organiser","planning").any{q.contains(it)}->"Mode guidé : je peux t'aider à classer tes tâches, choisir une priorité et découper un gros travail en étapes. Dis-moi ce que tu dois faire."
+  listOf("habitude","routine").any{q.contains(it)}->"Mode guidé : choisissons une habitude simple, son moment, sa fréquence et une version minimale pour les journées chargées."
+  listOf("sport","forme","entrainement","entraînement").any{q.contains(it)}->"Mode guidé : indique ton objectif, ton niveau et ton temps disponible. Je préparerai une proposition progressive."
+  listOf("objectif","projet").any{q.contains(it)}->"Mode guidé : définissons le résultat attendu, une échéance, puis trois premières étapes concrètes."
+  else->extendedNalaAnswer(question,p,habits,tasks,goals,sessions,routines,emptyList())?:"Je suis en mode guidé. Choisis un sujet parmi les suggestions ou passe en mode libre pour discuter plus naturellement."
+ }
+}
 private data class NalaActionDraft(val title:String,val type:String,val detail:String="",val checked:Boolean=true)
 @Composable
 fun NalaPage(
@@ -276,7 +286,7 @@ fun NalaPage(
   if(messages.isNotEmpty()) listState.animateScrollToItem(messages.lastIndex)
   val index=typingIndex
   if(index>=0 && index<messages.size) {
-   val answer=queuedReply ?: nalaAnswer(messages[index-1].text,progression,doneHabits,openTasks,goals.size,sessions.size,routines.size,lastUserMessage,nalaPrefs)
+   val answer=queuedReply ?: if(nalaPrefs.conversationMode=="Guidé") guidedNalaAnswer(messages[index-1].text,progression,doneHabits,openTasks,goals.size,sessions.size,routines.size,nalaPrefs) else (extendedNalaAnswer(messages[index-1].text,progression,doneHabits,openTasks,goals.size,sessions.size,routines.size,if(nalaPrefs.memoryEnabled)repo.nalaMemories() else emptyList()) ?: nalaAnswer(messages[index-1].text,progression,doneHabits,openTasks,goals.size,sessions.size,routines.size,lastUserMessage,nalaPrefs))
    queuedReply=null
    if(nalaPrefs.showTyping) {
     var shown=""
@@ -291,7 +301,7 @@ fun NalaPage(
    NalaMascot(Modifier.size(54.dp),mood=1)
    Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(2.dp)) {
     Text("Nala",color=AscendTheme.text,fontSize=21.sp,fontWeight=FontWeight.Bold)
-    Text(nalaPrefs.personality+" · "+nalaPrefs.tone,color=AscendTheme.muted,fontSize=10.sp)
+    Text(nalaPrefs.personality+" · "+nalaPrefs.tone+" · "+nalaPrefs.conversationMode,color=AscendTheme.muted,fontSize=10.sp)
    }
    Surface(color=AscendTheme.selected,shape=RoundedCornerShape(20.dp)) {
     Text("Niv. "+(progression.xp/100+1),Modifier.padding(horizontal=11.dp,vertical=7.dp),color=AscendTheme.accent,fontSize=10.sp,fontWeight=FontWeight.Bold)
