@@ -77,6 +77,12 @@ fun SettingsPage(modifier: Modifier, repo: LocalRepository, onAccentChanged:(Col
                 Text("Configure son comportement, son apparence et sa mémoire. Tous les réglages restent sur cet appareil.",color=AscendTheme.muted,fontSize=11.sp)
                 Text("Style du personnage : 3D stylisé · Animal anthropomorphe",color=AscendTheme.accent,fontSize=11.sp,fontWeight=FontWeight.SemiBold)
                 Text("La tenue et les accessoires se personnalisent dans la Boutique.",color=AscendTheme.muted,fontSize=10.sp)
+                Text("Mode de Nala",color=AscendTheme.text,fontWeight=FontWeight.SemiBold,fontSize=12.sp)
+                Text("Choisis comment Nala t'accompagne dans la discussion.",color=AscendTheme.muted,fontSize=10.sp)
+                FlowRow(modifier=Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp),verticalArrangement=Arrangement.spacedBy(7.dp),maxItemsInEachRow=2) {
+                    listOf("Guidé","Libre").forEach { mode -> FilterChip(selected=nala.conversationMode==mode,onClick={nala=nala.copy(conversationMode=mode);repo.saveNalaPreferences(nala)},label={Text(if(mode=="Guidé")"Guidé · suggestions" else "Libre · discussion",fontSize=11.sp)}) }
+                }
+                Text(if(nala.conversationMode=="Guidé")"Nala propose des parcours, questions et actions structurées." else "Nala privilégie la conversation ouverte et les réponses adaptées au sujet.",color=AscendTheme.muted,fontSize=10.sp)
                 Text("Personnalité",color=AscendTheme.text,fontWeight=FontWeight.SemiBold,fontSize=12.sp)
                 FlowRow(modifier=Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp),verticalArrangement=Arrangement.spacedBy(6.dp),maxItemsInEachRow=2) { listOf("Compagne bienveillante","Dynamique","Sérieuse","Complice").forEach { v -> FilterChip(selected=nala.personality==v,onClick={nala=nala.copy(personality=v);repo.saveNalaPreferences(nala)},label={Text(v,fontSize=10.sp,maxLines=1)}) } }
                 Text("Ton des réponses",color=AscendTheme.text,fontWeight=FontWeight.SemiBold,fontSize=12.sp)
@@ -119,6 +125,11 @@ fun SettingsPage(modifier: Modifier, repo: LocalRepository, onAccentChanged:(Col
                 AppSwitch("Conseils de progression",appPrefs.progressHints){appPrefs=appPrefs.copy(progressHints=it);repo.saveAppPreferences(appPrefs)}
                 AppSwitch("Effets sonores de navigation",appPrefs.soundEffects){appPrefs=appPrefs.copy(soundEffects=it);repo.saveAppPreferences(appPrefs)}
                 AppSwitch("Son discret pendant l’écriture de Nala",appPrefs.typingSounds){appPrefs=appPrefs.copy(typingSounds=it);repo.saveAppPreferences(appPrefs)}
+                Text("Signature sonore : hybride moderne · intensité équilibrée · sans musique",color=AscendTheme.muted,fontSize=10.sp)
+                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick={AscendAudio.navigation(true)},modifier=Modifier.weight(1f)){Text("Tester navigation",fontSize=10.sp)}
+                    OutlinedButton(onClick={AscendAudio.typing(true)},modifier=Modifier.weight(1f)){Text("Tester frappe",fontSize=10.sp)}
+                }
             }
         }
 
