@@ -2,6 +2,8 @@ package com.ascend.app
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 private fun themeSwatch(name:String)=when(name){"Minuit"->Color(0xFF8B9CFF);"Clair"->Color(0xFF315FCB);"Océan"->Color(0xFF35C4D5);"Forêt"->Color(0xFF55C995);"Violet"->Color(0xFFB18AFF);else->Color(0xFF3987FF)}
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsPage(modifier: Modifier, repo: LocalRepository, onAccentChanged:(Color)->Unit, onWidgetsChanged:(Set<String>)->Unit) {
     var theme by remember { mutableStateOf(repo.themeName()) }
@@ -75,9 +78,9 @@ fun SettingsPage(modifier: Modifier, repo: LocalRepository, onAccentChanged:(Col
                 Text("Style du personnage : 3D stylisé · Animal anthropomorphe",color=AscendTheme.accent,fontSize=11.sp,fontWeight=FontWeight.SemiBold)
                 Text("La tenue et les accessoires se personnalisent dans la Boutique.",color=AscendTheme.muted,fontSize=10.sp)
                 Text("Personnalité",color=AscendTheme.text,fontWeight=FontWeight.SemiBold,fontSize=12.sp)
-                listOf("Compagne bienveillante","Dynamique","Sérieuse","Complice").forEach { v -> FilterChip(selected=nala.personality==v,onClick={nala=nala.copy(personality=v);repo.saveNalaPreferences(nala)},label={Text(v,fontSize=10.sp)}) }
+                FlowRow(modifier=Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp),verticalArrangement=Arrangement.spacedBy(6.dp),maxItemsInEachRow=2) { listOf("Compagne bienveillante","Dynamique","Sérieuse","Complice").forEach { v -> FilterChip(selected=nala.personality==v,onClick={nala=nala.copy(personality=v);repo.saveNalaPreferences(nala)},label={Text(v,fontSize=10.sp,maxLines=1)}) } }
                 Text("Ton des réponses",color=AscendTheme.text,fontWeight=FontWeight.SemiBold,fontSize=12.sp)
-                listOf("Naturel et chaleureux","Motivant","Formel","Humour").forEach { v -> FilterChip(selected=nala.tone==v,onClick={nala=nala.copy(tone=v);repo.saveNalaPreferences(nala)},label={Text(v,fontSize=10.sp)}) }
+                FlowRow(modifier=Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp),verticalArrangement=Arrangement.spacedBy(6.dp),maxItemsInEachRow=2) { listOf("Naturel et chaleureux","Motivant","Formel","Humour").forEach { v -> FilterChip(selected=nala.tone==v,onClick={nala=nala.copy(tone=v);repo.saveNalaPreferences(nala)},label={Text(v,fontSize=10.sp,maxLines=1)}) } }
                 OutlinedTextField(nala.greeting,{nala=nala.copy(greeting=it.take(240));repo.saveNalaPreferences(nala)},modifier=Modifier.fillMaxWidth(),label={Text("Message d'accueil")},minLines=2,maxLines=3)
                 Text("Vitesse d'écriture : ${nala.responseSpeed}",color=AscendTheme.text,fontSize=12.sp)
                 Slider(value=nala.responseSpeed.toFloat(),onValueChange={nala=nala.copy(responseSpeed=it.toInt());repo.saveNalaPreferences(nala)},valueRange=1f..80f)
