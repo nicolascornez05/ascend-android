@@ -833,6 +833,7 @@ private fun ProgressionCard(progression: Progression, discipline: Int) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ProfilePage(
     modifier: Modifier, savedProfile: UserProfile, onSave: (UserProfile) -> Unit, progression: Progression,
@@ -925,7 +926,7 @@ private fun ProfilePage(
                     OutlinedTextField(preferredActivity,{preferredActivity=it.take(60)},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Activité préférée")},colors=fieldColors())
                     OutlinedTextField(availability,{availability=it.take(100)},modifier=Modifier.fillMaxWidth(),label={Text("Disponibilités habituelles")},colors=fieldColors())
                     Text("Unités de mesure",color=Muted,fontSize=11.sp)
-                    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) { listOf("Métrique","Impérial").forEach { unit -> FilterChip(selected=preferredUnits==unit,onClick={preferredUnits=unit},label={Text(unit)}) } }
+                    FlowRow(modifier=Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) { listOf("Métrique","Impérial").forEach { unit -> FilterChip(selected=preferredUnits==unit,onClick={preferredUnits=unit},label={Text(unit)}) } }
                     OutlinedTextField(personalNotes,{personalNotes=it.take(500)},modifier=Modifier.fillMaxWidth(),minLines=3,maxLines=5,label={Text("Notes personnelles et préférences")},colors=fieldColors())
                     Text("Style de l’avatar",color=Muted,fontSize=11.sp)
                     FlowRow(modifier=Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp),verticalArrangement=Arrangement.spacedBy(6.dp),maxItemsInEachRow=3) { listOf("Initiale","Éclair","Étoile","Feuille","Flamme","Lune").forEach { v -> FilterChip(selected=avatarStyle==v,onClick={avatarStyle=v},label={Text(v,fontSize=10.sp,maxLines=1)}) } }
