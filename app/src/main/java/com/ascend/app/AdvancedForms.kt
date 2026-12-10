@@ -122,3 +122,27 @@ fun RoutineDetailsDialog(onDismiss:()->Unit,onSave:(String,Int,String,String,Str
         confirmButton={TextButton(enabled=title.isNotBlank()&&mask!=0,onClick={onSave(title.trim(),mask,description.trim(),category,time.trim(),(duration.toIntOrNull()?:15).coerceIn(1,999))}){Text("Créer",color=FormBlue)}},
         dismissButton={TextButton(onClick=onDismiss){Text("Annuler",color=FormMuted)}})
 }
+
+@Composable
+fun TaskEditorDialog(initial:TaskItem?=null,onDismiss:()->Unit,categories:List<String>,onSave:(String,String,String,String,String,String,Int,String,String,List<String>)->Unit) {
+    var title by remember { mutableStateOf(initial?.title.orEmpty()) }; var description by remember { mutableStateOf(initial?.description.orEmpty()) }
+    var category by remember { mutableStateOf(initial?.category ?: categories.firstOrNull() ?: "Personnel") }; var priority by remember { mutableStateOf(initial?.priority ?: "Normale") }
+    var date by remember { mutableStateOf(initial?.dueDate.orEmpty()) }; var time by remember { mutableStateOf(initial?.dueTime.orEmpty()) }
+    var minutes by remember { mutableStateOf((initial?.estimatedMinutes ?: 30).toString()) }; var notes by remember { mutableStateOf(initial?.notes.orEmpty()) }
+    var repeat by remember { mutableStateOf(initial?.repeatRule ?: "Aucune") }; var subtasks by remember { mutableStateOf(initial?.subtasks?.joinToString("\n").orEmpty()) }
+    AlertDialog(onDismissRequest=onDismiss,containerColor=FormPanel,title={Text(if(initial==null)"Nouvelle tâche" else "Modifier la tâche",color=FormText)},
+        text={Column(Modifier.heightIn(max=520.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(title,{title=it.take(70)},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Titre *")},colors=formFieldColors())
+            OutlinedTextField(description,{description=it.take(400)},modifier=Modifier.fillMaxWidth(),minLines=2,label={Text("Description")},colors=formFieldColors())
+            FormSelect("Catégorie",categories.ifEmpty{listOf("Personnel")},category,{category=it})
+            FormSelect("Priorité",listOf("Basse","Normale","Haute","Urgente"),priority,{priority=it})
+            OutlinedTextField(date,{date=it.take(10)},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Échéance AAAA-MM-JJ")},colors=formFieldColors())
+            OutlinedTextField(time,{time=it.take(5)},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Heure HH:MM")},colors=formFieldColors())
+            OutlinedTextField(minutes,{minutes=it.filter(Char::isDigit).take(4)},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Durée estimée en minutes")},colors=formFieldColors())
+            FormSelect("Répétition",listOf("Aucune","Quotidienne","Chaque semaine","Chaque mois"),repeat,{repeat=it})
+            OutlinedTextField(subtasks,{subtasks=it.take(1000)},modifier=Modifier.fillMaxWidth(),minLines=3,label={Text("Sous-tâches (une par ligne)")},colors=formFieldColors())
+            OutlinedTextField(notes,{notes=it.take(500)},modifier=Modifier.fillMaxWidth(),minLines=2,label={Text("Notes")},colors=formFieldColors())
+        }},
+        confirmButton={TextButton(enabled=title.isNotBlank(),onClick={onSave(title.trim(),description.trim(),category,priority,date.trim(),time.trim(),(minutes.toIntOrNull()?:0).coerceIn(0,9999),notes.trim(),repeat,subtasks.lines().map{it.trim()}.filter{it.isNotBlank()}.take(20))}){Text("Enregistrer",color=FormBlue)}},
+        dismissButton={TextButton(onClick=onDismiss){Text("Annuler",color=FormMuted)}})
+}

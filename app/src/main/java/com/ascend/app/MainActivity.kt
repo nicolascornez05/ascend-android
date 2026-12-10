@@ -438,27 +438,44 @@ private fun HabitsPage(modifier: Modifier, list: MutableList<Habit>, repo: Local
 
 @Composable
 private fun TasksPage(modifier: Modifier, list: MutableList<TaskItem>, repo: LocalRepository, rewards: RewardSettings, grant: (String,Int,Int)->Unit) {
-    var add by remember { mutableStateOf(false) }
+    var add by remember { mutableStateOf(false) }; var editing by remember { mutableStateOf<TaskItem?>(null) }
+    var query by remember { mutableStateOf("") }; var filter by remember { mutableStateOf("À faire") }
+    var category by remember { mutableStateOf("Toutes") }; var sort by remember { mutableStateOf("Échéance") }
+    val categories=repo.categories().map { it.name }; val today=repo.today()
+    val visible=list.filter { t -> val matches=when(filter) { "À faire"->!t.done&&!t.archived; "Terminées"->t.done&&!t.archived; "En retard"->!t.done&&!t.archived&&t.dueDate.isNotBlank()&&t.dueDate<today; "Archivées"->t.archived; else->!t.archived }; matches&&(category=="Toutes"||t.category==category)&&(query.isBlank()||t.title.contains(query,true)||t.description.contains(query,true)||t.notes.contains(query,true)) }.let { values -> when(sort) { "Priorité"->values.sortedBy{when(it.priority){"Urgente"->0;"Haute"->1;"Normale"->2;else->3}}; "Création"->values.sortedByDescending{it.id}; else->values.sortedWith(compareBy<TaskItem>{if(it.dueDate.isBlank())"9999-99-99" else it.dueDate}.thenBy{it.dueTime}) } }
     Column(modifier.fillMaxSize().background(Night).padding(horizontal=20.dp)) {
-        Header("Mes tâches","Organise ce que tu dois accomplir.") { add=true }
-        if(list.isEmpty()) Empty("Aucune tâche","Ajoute une tâche pour organiser ta journée.")
-        else LazyColumn(verticalArrangement=Arrangement.spacedBy(10.dp)) {
-            items(list.toList(),key={it.id}) { t ->
-                Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp)) {
-                    Row(Modifier.fillMaxWidth().padding(12.dp),verticalAlignment=Alignment.CenterVertically) {
-                        Checkbox(t.done,{ checked ->
-                            val i=list.indexOfFirst{it.id==t.id}; if(i>=0) list[i]=t.copy(done=checked)
-                            repo.saveTasks(list.toList())
-                            if(checked) grant("task:${t.id}", rewards.taskXp, rewards.taskCoins)
-                        })
-                        Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)) { Text(t.title,color=if(t.done) Muted else White);Text("${t.category} · Priorité ${t.priority}" + if(t.dueDate.isNotBlank()) " · ${t.dueDate}" else "",color=Blue,fontSize=10.sp);if(t.description.isNotBlank()) Text(t.description,color=Muted,fontSize=10.sp);if(t.estimatedMinutes>0) Text("Durée estimée : ${t.estimatedMinutes} min",color=Muted,fontSize=10.sp) }
-                        IconButton(onClick={list.removeAll{it.id==t.id};repo.saveTasks(list.toList())}) { Icon(Icons.Filled.DeleteOutline,"Supprimer",tint=Muted) }
+        Header("Mes tâches","Un espace complet pour organiser tes actions.") { add=true }
+        OutlinedTextField(query,{query=it},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Rechercher une tâche")},colors=fieldColors())
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement=Arrangement.spacedBy(5.dp)) { listOf("À faire","Toutes","Terminées","En retard","Archivées").forEach { v -> FilterChip(selected=filter==v,onClick={filter=v},label={Text(v,fontSize=9.sp)}) } }
+        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            var catMenu by remember { mutableStateOf(false) }; var sortMenu by remember { mutableStateOf(false) }
+            Box(Modifier.weight(1f)) { OutlinedButton(onClick={catMenu=true},modifier=Modifier.fillMaxWidth()){Text(category,modifier=Modifier.weight(1f),maxLines=1);Text("⌄")};DropdownMenu(expanded=catMenu,onDismissRequest={catMenu=false}){(listOf("Toutes")+categories).forEach{DropdownMenuItem(text={Text(it)},onClick={category=it;catMenu=false})}} }
+            Box(Modifier.weight(1f)) { OutlinedButton(onClick={sortMenu=true},modifier=Modifier.fillMaxWidth()){Text("Tri : $sort",modifier=Modifier.weight(1f),maxLines=1);Text("⌄")};DropdownMenu(expanded=sortMenu,onDismissRequest={sortMenu=false}){listOf("Échéance","Priorité","Création").forEach{DropdownMenuItem(text={Text(it)},onClick={sort=it;sortMenu=false})}} }
+        }
+        Row(horizontalArrangement=Arrangement.spacedBy(7.dp)) { Stat("${list.count{!it.done&&!it.archived}}","À faire",Modifier.weight(1f));Stat("${list.count{it.done&&!it.archived}}","Terminées",Modifier.weight(1f));Stat("${list.count{!it.done&&!it.archived&&it.dueDate.isNotBlank()&&it.dueDate<today}}","En retard",Modifier.weight(1f)) }
+        Spacer(Modifier.height(8.dp))
+        if(visible.isEmpty()) Empty("Aucune tâche ici","Modifie les filtres ou ajoute une nouvelle tâche.")
+        else LazyColumn(verticalArrangement=Arrangement.spacedBy(9.dp),contentPadding=PaddingValues(bottom=24.dp)) {
+            items(visible,key={it.id}) { t -> Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp)) {
+                Column(Modifier.fillMaxWidth().padding(11.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                    Row(verticalAlignment=Alignment.CenterVertically) {
+                        Checkbox(checked=t.done,onCheckedChange={v->val i=list.indexOfFirst{it.id==t.id};if(i>=0)list[i]=t.copy(done=v);repo.saveTasks(list.toList());if(v)grant("task:${t.id}",rewards.taskXp,rewards.taskCoins)})
+                        Column(Modifier.weight(1f)){Text(t.title,color=if(t.done)Muted else White,fontWeight=FontWeight.SemiBold);Text("${t.category} · ${t.priority}"+if(t.dueDate.isNotBlank())" · ${t.dueDate}" else "",color=Blue,fontSize=10.sp)}
+                        IconButton(onClick={editing=t}){Icon(Icons.Filled.Edit,"Modifier",tint=Blue)}
+                        IconButton(onClick={val i=list.indexOfFirst{it.id==t.id};if(i>=0)list[i]=t.copy(archived=!t.archived);repo.saveTasks(list.toList())}){Icon(Icons.Filled.Archive,"Archiver / restaurer",tint=Muted)}
+                        IconButton(onClick={list.removeAll{it.id==t.id};repo.saveTasks(list.toList())}){Icon(Icons.Filled.DeleteOutline,"Supprimer",tint=Muted)}
                     }
+                    if(t.description.isNotBlank())Text(t.description,color=Muted,fontSize=11.sp)
+                    if(t.dueTime.isNotBlank()||t.estimatedMinutes>0||t.repeatRule!="Aucune")Text(listOfNotNull(t.dueTime.takeIf{it.isNotBlank()},t.estimatedMinutes.takeIf{it>0}?.let{"${it} min"},t.repeatRule.takeIf{it!="Aucune"}).joinToString(" · "),color=Muted,fontSize=10.sp)
+                    if(t.subtasks.isNotEmpty())Text("Sous-tâches : ${t.subtasks.joinToString(" · ")}",color=Muted,fontSize=10.sp)
+                    if(t.notes.isNotBlank())Text(t.notes,color=Muted,fontSize=10.sp)
                 }
-            }
+            } }
         }
     }
-    if(add) TaskDetailsDialog(onDismiss={add=false}) { title,description,category,priority,date,time,minutes,notes -> list.add(TaskItem(repo.nextId(),title,description=description,category=category,priority=priority,dueDate=date,dueTime=time,estimatedMinutes=minutes,notes=notes));repo.saveTasks(list.toList());add=false }
+    if(add) TaskEditorDialog(onDismiss={add=false},categories=categories,onSave={title,description,cat,priority,date,time,minutes,notes,repeat,subtasks->list.add(TaskItem(repo.nextId(),title,description=description,category=cat,priority=priority,dueDate=date,dueTime=time,estimatedMinutes=minutes,notes=notes,repeatRule=repeat,subtasks=subtasks));repo.saveTasks(list.toList());add=false})
+    editing?.let { t->TaskEditorDialog(initial=t,onDismiss={editing=null},categories=categories,onSave={title,description,cat,priority,date,time,minutes,notes,repeat,subtasks->val i=list.indexOfFirst{it.id==t.id};if(i>=0)list[i]=t.copy(title=title,description=description,category=cat,priority=priority,dueDate=date,dueTime=time,estimatedMinutes=minutes,notes=notes,repeatRule=repeat,subtasks=subtasks);repo.saveTasks(list.toList());editing=null}) }
 }
 
 @Composable
@@ -824,6 +841,9 @@ private fun ProfilePage(
     var availability by remember(savedProfile) { mutableStateOf(savedProfile.availability) }
     var preferredUnits by remember(savedProfile) { mutableStateOf(savedProfile.preferredUnits) }
     var personalNotes by remember(savedProfile) { mutableStateOf(savedProfile.personalNotes) }
+    var avatarStyle by remember(savedProfile) { mutableStateOf(savedProfile.avatarStyle) }
+    var statusMessage by remember(savedProfile) { mutableStateOf(savedProfile.statusMessage) }
+    var interests by remember(savedProfile) { mutableStateOf(savedProfile.interests) }
     var savedMessage by remember { mutableStateOf("") }
     val equipped = repo.equippedItems()
     val owned = repo.ownedItems()
@@ -831,9 +851,9 @@ private fun ProfilePage(
     val completedHabits = habits.count { it.completedOn == repo.today() }
     val doneTasks = tasks.count { it.done }
     val sportMinutes = sessions.sumOf { it.durationSeconds } / 60
-    val avatar = when(equipped["Avatars"]) {
+    val avatar = when(avatarStyle) { "Éclair"->"ϟ"; "Étoile"->"★"; "Feuille"->"❖"; "Flamme"->"♨"; "Lune"->"☾"; else -> when(equipped["Avatars"]) {
         "avatar_lightning" -> "ϟ"; "avatar_star" -> "★"; "avatar_leaf" -> "❖"; "avatar_flame" -> "♨"; else -> "A"
-    }
+    } }
     val title = when(equipped["Titres"]) {
         "title_runner" -> "Athlète constant"; "title_builder" -> "Bâtisseur"
         "title_focus" -> "Esprit concentré"; "title_creator" -> "Créateur de progrès"; else -> "En progression"
@@ -860,6 +880,8 @@ private fun ProfilePage(
                     Text(savedProfile.displayName,color=White,fontSize=22.sp,fontWeight=FontWeight.Bold)
                     Text(savedProfile.username,color=Muted,fontSize=12.sp)
                     if(savedProfile.motto.isNotBlank()) Text("« ${savedProfile.motto} »",color=Blue,fontSize=12.sp)
+                    if(savedProfile.statusMessage.isNotBlank()) Text(savedProfile.statusMessage,color=Muted,fontSize=11.sp)
+                    if(savedProfile.interests.isNotBlank()) Text("Centres d’intérêt : ${savedProfile.interests}",color=Muted,fontSize=10.sp)
                     Text("Priorité : ${savedProfile.focus}",color=Muted,fontSize=11.sp)
                     Text("Activité : ${savedProfile.preferredActivity.ifBlank { "À définir" }} · Unités : ${savedProfile.preferredUnits}",color=Muted,fontSize=10.sp)
                     Text(title,color=Blue,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
@@ -898,9 +920,13 @@ private fun ProfilePage(
                     Text("Unités de mesure",color=Muted,fontSize=11.sp)
                     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) { listOf("Métrique","Impérial").forEach { unit -> FilterChip(selected=preferredUnits==unit,onClick={preferredUnits=unit},label={Text(unit)}) } }
                     OutlinedTextField(personalNotes,{personalNotes=it.take(500)},modifier=Modifier.fillMaxWidth(),minLines=3,maxLines=5,label={Text("Notes personnelles et préférences")},colors=fieldColors())
+                    Text("Style de l’avatar",color=Muted,fontSize=11.sp)
+                    Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) { listOf("Initiale","Éclair","Étoile","Feuille","Flamme","Lune").forEach { v -> FilterChip(selected=avatarStyle==v,onClick={avatarStyle=v},label={Text(v,fontSize=10.sp)}) } }
+                    OutlinedTextField(statusMessage,{statusMessage=it.take(100)},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Statut personnel")},colors=fieldColors())
+                    OutlinedTextField(interests,{interests=it.take(200)},modifier=Modifier.fillMaxWidth(),minLines=2,label={Text("Centres d’intérêt")},colors=fieldColors())
                     Button(onClick={
-                        val next=UserProfile(displayName.trim().ifBlank { "Mon profil" },username.trim().ifBlank { "@ascender" },bio.trim(),focus.trim().ifBlank { "Équilibre personnel" },(dailyTarget.toIntOrNull()?:3).coerceIn(1,20),motto.trim(),preferredActivity.trim(),availability.trim(),preferredUnits,personalNotes.trim())
-                        onSave(next);displayName=next.displayName;username=next.username;bio=next.bio;focus=next.focus;dailyTarget=next.dailyTarget.toString();savedMessage="Profil complet enregistré."
+                        val next=UserProfile(displayName.trim().ifBlank { "Mon profil" },username.trim().ifBlank { "@ascender" },bio.trim(),focus.trim().ifBlank { "Équilibre personnel" },(dailyTarget.toIntOrNull()?:3).coerceIn(1,20),motto.trim(),preferredActivity.trim(),availability.trim(),preferredUnits,personalNotes.trim(),avatarStyle,statusMessage.trim(),interests.trim())
+                        onSave(next);displayName=next.displayName;username=next.username;bio=next.bio;focus=next.focus;dailyTarget=next.dailyTarget.toString();avatarStyle=next.avatarStyle;statusMessage=next.statusMessage;interests=next.interests;savedMessage="Profil complet enregistré."
                     },modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Blue)) { Text("Enregistrer mon profil") }
                     if(savedMessage.isNotBlank()) Text(savedMessage,color=Blue,fontSize=12.sp)
                 }
