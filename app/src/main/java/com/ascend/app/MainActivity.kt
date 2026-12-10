@@ -88,6 +88,8 @@ private fun AscendApp(repo: LocalRepository) {
 @Composable
 private fun AscendAppContent(repo: LocalRepository) {
     var tab by remember { mutableIntStateOf(0) }
+    var lastSoundTab by remember { mutableIntStateOf(0) }
+    LaunchedEffect(tab) { if(tab!=lastSoundTab) AscendAudio.navigation(repo.appPreferences().soundEffects); lastSoundTab=tab }
     var progression by remember { mutableStateOf(repo.progression()) }
     var rewards by remember { mutableStateOf(repo.rewards()) }
     var profile by remember { mutableStateOf(repo.profile()) }
@@ -238,7 +240,9 @@ private fun AscendAppContent(repo: LocalRepository) {
                     }
                     if(tab != 12 && repo.appPreferences().floatingNalaEnabled) NalaFloatingCompanion(
                         currentTab=tab,
-                        onOpenChat={ tab=12 }
+                        repo=repo,
+                        onOpenChat={ tab=12 },
+                        onRewardChanged={ progression=repo.progression() }
                     )
                 }
             }
